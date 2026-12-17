@@ -36,13 +36,13 @@ function Row({
       onClick={onClick}
       data-entry={name}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-body2 hover:bg-ph-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-body2 hover:bg-ph-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active && "bg-ph-surface-subtle text-ph-text-brand",
       )}
     >
       <Icon className={cn("size-4 shrink-0", dir ? "text-ph-text-brand" : "text-ph-text-tertiary")} />
       <span className="truncate">{name}</span>
-      {meta && <span className="ml-auto shrink-0 truncate pl-2 text-caption text-ph-text-tertiary">{meta}</span>}
+      {meta && <span className="ml-auto shrink-0 truncate pl-2 text-caption2 text-ph-text-secondary">{meta}</span>}
     </button>
   );
 }
@@ -141,23 +141,12 @@ export function ViewerPanel() {
     else setViewer({ file: p });
   };
   return (
-    <aside className="flex w-[40%] min-w-80 max-w-[720px] shrink-0 flex-col border-l bg-ph-surface-base" data-testid="viewer">
-      <form
-        className="flex shrink-0 items-center gap-1 border-b px-3 py-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (pathInput.trim()) void openDir(pathInput.trim());
-        }}
-      >
-        <Input
-          value={pathInput}
-          onChange={(e) => setPathInput(e.target.value)}
-          aria-label="Đường dẫn trình xem"
-          className="h-8 font-mono text-caption2"
-        />
-        <Button type="button" variant="ghost" size="sm" disabled={!listing?.parent} onClick={() => listing && openDir(listing.parent)} title="Lên thư mục cha">
-          <ArrowUp /> Lên
-        </Button>
+    <aside
+      className="fixed inset-y-0 right-0 top-14 z-40 flex w-[min(100%,560px)] shrink-0 flex-col border-l bg-ph-surface-base shadow-xl lg:static lg:z-auto lg:w-[36%] lg:min-w-[340px] lg:max-w-[640px] lg:shadow-none"
+      data-testid="viewer"
+    >
+      <div className="flex shrink-0 items-center gap-1 px-4 pb-1 pt-3">
+        <h2 className="grow text-label1 font-semibold">Trình xem file</h2>
         <Button
           type="button"
           variant="ghost"
@@ -176,19 +165,39 @@ export function ViewerPanel() {
         <Button type="button" variant="ghost" size="icon" title="Đóng trình xem" aria-label="Đóng trình xem" onClick={() => setViewer({ open: false })}>
           <X />
         </Button>
+      </div>
+      <form
+        className="flex shrink-0 items-center gap-1 px-4 pb-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pathInput.trim()) void openDir(pathInput.trim());
+        }}
+      >
+        <Input
+          value={pathInput}
+          onChange={(e) => setPathInput(e.target.value)}
+          aria-label="Đường dẫn trình xem"
+          title={pathInput}
+          className="h-8 font-mono text-caption2"
+        />
+        <Button type="button" variant="outline" size="sm" disabled={!listing?.parent} onClick={() => listing && openDir(listing.parent)} title="Lên thư mục cha">
+          <ArrowUp /> Lên
+        </Button>
       </form>
-      <div className="shrink-0 px-3 pt-2">
+      <div className="shrink-0 border-b px-4 pb-2">
         <Tabs value={viewer.tab} onValueChange={(t) => setViewer({ tab: t as ViewerTab })}>
-          <TabsList>
-            <TabsTrigger value="tree">Thư mục</TabsTrigger>
-            <TabsTrigger value="touched">
+          <TabsList className="w-full">
+            <TabsTrigger value="tree" className="flex-1">
+              Thư mục
+            </TabsTrigger>
+            <TabsTrigger value="touched" className="flex-1">
               File AI đã sửa{viewer.touched.length ? ` (${viewer.touched.length})` : ""}
             </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
       <ScrollArea className={cn("min-h-0", viewer.file ? "h-[35%] shrink-0 border-b" : "flex-1")}>
-        <div className="flex flex-col p-1 pt-2" data-testid={`viewer-list-${viewer.tab}`}>
+        <div className="flex flex-col p-2" data-testid={`viewer-list-${viewer.tab}`}>
           {viewer.tab === "touched" ? (
             viewer.touched.length ? (
               viewer.touched.map((p) => {
@@ -206,7 +215,7 @@ export function ViewerPanel() {
                 );
               })
             ) : (
-              <div className="px-3 py-2 text-body2 text-ph-text-tertiary">AI chưa ghi/sửa file nào trong phiên này</div>
+              <div className="px-3 py-2 text-body2 text-ph-text-secondary">AI chưa ghi/sửa file nào trong phiên này</div>
             )
           ) : listing ? (
             listing.entries.length ? (
@@ -226,10 +235,10 @@ export function ViewerPanel() {
                 );
               })
             ) : (
-              <div className="px-3 py-2 text-body2 text-ph-text-tertiary">Thư mục trống</div>
+              <div className="px-3 py-2 text-body2 text-ph-text-secondary">Thư mục trống</div>
             )
           ) : (
-            <div className="px-3 py-2 text-body2 text-ph-text-tertiary">Đang tải…</div>
+            <div className="px-3 py-2 text-body2 text-ph-text-secondary">Đang tải…</div>
           )}
         </div>
       </ScrollArea>

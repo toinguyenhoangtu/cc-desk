@@ -50,7 +50,7 @@ export function SheetView({
   if (error) return <div className="m-4 rounded-xl bg-ph-status-danger-subtle px-3 py-2 text-caption2 text-ph-status-danger-text">{error}</div>;
   if (!state)
     return (
-      <div className="flex items-center gap-2 p-4 text-body2 text-ph-text-tertiary">
+      <div className="flex items-center gap-2 p-4 text-body2 text-ph-text-secondary">
         <Loader2 className="size-4 animate-spin" /> Đang đọc bảng tính…
       </div>
     );

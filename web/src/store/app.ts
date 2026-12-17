@@ -69,6 +69,10 @@ interface AppState {
   guideOpen: boolean;
   showBg: boolean;
   pickerOpen: boolean;
+  /** Màn rộng (≥1024px): người dùng thu gọn cột lịch sử phiên. */
+  sidebarCollapsed: boolean;
+  /** Màn hẹp: lịch sử phiên mở dạng ngăn kéo đè lên nội dung. */
+  drawerOpen: boolean;
   /** Chế độ quyền + model của thư mục đang mở (nhớ theo cwd trong localStorage). */
   prefs: Prefs;
 
@@ -80,6 +84,8 @@ interface AppState {
   setGuideOpen: (v: boolean) => void;
   setShowBg: (v: boolean) => void;
   setPickerOpen: (v: boolean) => void;
+  setSidebarCollapsed: (v: boolean) => void;
+  setDrawerOpen: (v: boolean) => void;
   setViewer: (v: Partial<ViewerState>) => void;
   setPrefs: (p: Partial<Prefs>) => void;
   /** Lượt chạy mới báo session_id (system/init) → phiên hiện tại mang id đó. */
@@ -101,6 +107,8 @@ export const useApp = create<AppState>((set, get) => ({
   guideOpen: false,
   showBg: readJSON<boolean>(SHOW_BG_KEY, false),
   pickerOpen: false,
+  sidebarCollapsed: false,
+  drawerOpen: false,
   prefs: getPrefs(CFG.home),
 
   loadSessions: async () => {
@@ -117,6 +125,7 @@ export const useApp = create<AppState>((set, get) => ({
         messages: d.messages,
         truncated: d.truncated,
         guideOpen: false,
+        drawerOpen: false,
         prefs: getPrefs(d.cwd || get().current.cwd),
         viewer: { ...get().viewer, dir: d.cwd || get().viewer.dir, file: null, touched: d.touched },
       });
@@ -129,6 +138,7 @@ export const useApp = create<AppState>((set, get) => ({
       current: { sessionId: null, cwd, title: "" },
       messages: [],
       truncated: false,
+      drawerOpen: false,
       prefs: getPrefs(cwd),
       viewer: { ...get().viewer, dir: cwd, file: null, touched: [] },
     }),
@@ -142,6 +152,8 @@ export const useApp = create<AppState>((set, get) => ({
     set({ showBg });
   },
   setPickerOpen: (pickerOpen) => set({ pickerOpen }),
+  setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+  setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   setViewer: (v) => set({ viewer: { ...get().viewer, ...v } }),
   setPrefs: (p) => {
     const prefs = { ...get().prefs, ...p };

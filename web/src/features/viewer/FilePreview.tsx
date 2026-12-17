@@ -83,7 +83,7 @@ export function FilePreview({ path, reloadKey, onGone }: { path: string; reloadK
   let body: ReactNode;
   if (status.s === "loading")
     body = (
-      <div className="flex items-center gap-2 p-4 text-body2 text-ph-text-tertiary">
+      <div className="flex items-center gap-2 p-4 text-body2 text-ph-text-secondary">
         <Loader2 className="size-4 animate-spin" /> Đang tải…
       </div>
     );

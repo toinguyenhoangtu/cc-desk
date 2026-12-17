@@ -35,3 +35,18 @@ export function relTime(ms: number): string {
 
 export const cleanTitle = (t: string) =>
   (t || "").replace(/`|\*\*|^[#>\s]+/g, "").replace(/\s+/g, " ").trim();
+/** Nhóm ngày cho danh sách phiên: so theo ngày lịch địa phương cho "Hôm nay" / "Hôm qua". */
+export function dayGroup(ms: number, now = Date.now()): string {
+  const day = (t: number) => {
+    const d = new Date(t);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+  const diff = Math.round((day(now) - day(ms)) / 86400000);
+  if (diff <= 0) return "Hôm nay";
+  if (diff === 1) return "Hôm qua";
+  if (diff < 7) return "7 ngày qua";
+  if (diff < 30) return "30 ngày qua";
+  return "Cũ hơn";
+}
+/** Nhãn loại phiên tự động (server gắn kind). */
+export const KIND_LABEL: Record<string, string> = { eval: "Đánh giá", worker: "Kiro", test: "Thử nghiệm" };

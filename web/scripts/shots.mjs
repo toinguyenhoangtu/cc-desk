@@ -75,7 +75,11 @@ let ok = false;
 try {
   await page.goto(URL, { waitUntil: "domcontentloaded" });
   await page.getByText("Bắt đầu trong 3 bước").waitFor({ timeout: 15000 });
-  await page.waitForTimeout(800); // danh sách phiên + model
+  // chip trạng thái AI (cũ: "9router …", mới: "AI sẵn sàng" / "Chưa kết nối AI" / "Lỗi kết nối AI") = đã tải /api/agent-models
+  await page
+    .waitForFunction(() => /9router|kết nối AI|AI sẵn sàng/.test(document.querySelector("header")?.textContent || ""), null, { timeout: 10000 })
+    .catch(() => log("không thấy chip trạng thái AI"));
+  await page.waitForTimeout(500); // danh sách phiên
   await shoot("empty");
   await page.getByRole("button", { name: "Phiên mới" }).first().click();
   const pathBox = page.getByLabel("Đường dẫn thư mục");

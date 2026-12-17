@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { AlertTriangle, CheckCircle2, CircleHelp, History, PanelRight } from "lucide-react";
+import { CircleHelp, Eye, History, PanelLeft } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,79 +11,94 @@ import { SessionSidebar } from "@/features/sessions/SessionSidebar";
 import { ViewerPanel } from "@/features/viewer/ViewerPanel";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
-
-function RouterChip() {
+const DESKTOP = "(min-width: 1024px)";
+/** Trạng thái kết nối AI bằng lời thường; chi tiết kỹ thuật (9router, host, model) trong tooltip. */
+function AiStatusChip() {
   const agent = useApp((s) => s.agentModels);
   if (!agent) return null;
-  if (!agent.via_router)
-    return (
-      <Badge variant="warning" className="h-7 px-3">
-        <AlertTriangle className="size-3.5" /> Chưa nối 9router
-      </Badge>
-    );
-  const host = agent.base_url.replace(/^https?:\/\//, "");
+  const [variant, label, detail] = agent.error
+    ? (["destructive", "Lỗi kết nối AI", `9router: không lấy được danh sách model · ${agent.error}`] as const)
+    : !agent.via_router
+      ? (["warning", "Chưa kết nối AI", "Chạy CC Desk bằng lệnh ccdesk hoặc đặt ANTHROPIC_BASE_URL"] as const)
+      : ([
+          "success",
+          "AI sẵn sàng",
+          `9router · ${agent.base_url.replace(/^https?:\/\//, "")} · ${agent.models.length} model · mặc định ${agent.default_model || "(theo claude)"}`,
+        ] as const);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge variant={agent.error ? "destructive" : "success"} className="h-7 px-3">
-          {agent.error ? <AlertTriangle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
-          9router {agent.error ? "lỗi" : "✓"} {host}
+        <Badge variant={variant} className="h-7 cursor-default gap-1.5 px-3 text-caption2" tabIndex={0}>
+          <span className="size-2 rounded-full bg-current" aria-hidden />
+          {label}
         </Badge>
       </TooltipTrigger>
-      <TooltipContent>
-        {agent.error
-          ? `Không lấy được danh sách model: ${agent.error}`
-          : `${agent.models.length} model · mặc định ${agent.default_model || "(theo claude)"}`}
-      </TooltipContent>
+      <TooltipContent>{detail}</TooltipContent>
     </Tooltip>
   );
 }
-
 function Header() {
   const viewerOpen = useApp((s) => s.viewer.open);
-  const { setGuideOpen, setViewer } = useApp.getState();
+  const collapsed = useApp((s) => s.sidebarCollapsed);
+  const drawer = useApp((s) => s.drawerOpen);
+  const { setGuideOpen, setViewer, setSidebarCollapsed, setDrawerOpen } = useApp.getState();
+  const toggleSidebar = () =>
+    window.matchMedia(DESKTOP).matches ? setSidebarCollapsed(!collapsed) : setDrawerOpen(!drawer);
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-ph-surface-base px-4">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-ph-surface-base px-3 md:gap-3 md:px-4">
+      <Button variant="ghost" size="icon" aria-label="Lịch sử phiên" title="Lịch sử phiên" onClick={toggleSidebar}>
+        <PanelLeft />
+      </Button>
       <a href="/" className="flex items-center gap-2 text-heading3 font-semibold text-foreground">
         <img src="/icon.svg" alt="" className="size-6" />
         CC Desk
       </a>
-      <RouterChip />
+      <AiStatusChip />
       <span className="grow" />
-      <Button variant="ghost" size="sm" onClick={() => setGuideOpen(true)}>
-        <CircleHelp /> Hướng dẫn
+      <Button variant="ghost" size="sm" onClick={() => setGuideOpen(true)} aria-label="Hướng dẫn" title="Hướng dẫn">
+        <CircleHelp /> <span className="hidden md:inline">Hướng dẫn</span>
       </Button>
       <Button variant="ghost" size="sm" asChild>
-        <a href="/legacy">
-          <History /> Giao diện cũ
+        <a href="/legacy" aria-label="Giao diện cũ" title="Giao diện cũ">
+          <History /> <span className="hidden md:inline">Giao diện cũ</span>
         </a>
       </Button>
       <Button
-        variant={viewerOpen ? "secondary" : "ghost"}
-        size="icon"
+        variant={viewerOpen ? "secondary" : "outline"}
+        size="sm"
         aria-label="Trình xem file"
         title="Trình xem file"
+        aria-pressed={viewerOpen}
         onClick={() => setViewer({ open: !viewerOpen })}
       >
-        <PanelRight />
+        <Eye /> <span className="hidden md:inline">Xem file</span>
       </Button>
     </header>
   );
 }
-
 export default function App() {
-  const { loadSessions, loadAgentModels } = useApp.getState();
+  const { loadSessions, loadAgentModels, setDrawerOpen } = useApp.getState();
+  const drawer = useApp((s) => s.drawerOpen);
   useEffect(() => {
     loadSessions().catch((e: Error) => toast.error(e.message));
     loadAgentModels().catch((e: Error) => toast.error(e.message));
   }, [loadSessions, loadAgentModels]);
-
+  // mở rộng cửa sổ thành màn desktop: ngăn kéo không còn cần
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP);
+    const on = () => mq.matches && setDrawerOpen(false);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [setDrawerOpen]);
   return (
     <TooltipProvider delayDuration={300}>
       <div className={cn("flex h-full flex-col")}>
         <Header />
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           <SessionSidebar />
+          {drawer && (
+            <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" aria-hidden onClick={() => setDrawerOpen(false)} />
+          )}
           <ChatPanel />
           <ViewerPanel />
         </div>
