@@ -9,6 +9,7 @@ Ba thành phần, không có database và không có bước build:
 | `app.py` | HTTP server (stdlib `ThreadingHTTPServer`), đọc lịch sử, chạy `claude`, phục vụ file, điều phối tác vụ AI |
 | `providers.py` | Lớp trừu tượng provider AI: `gemini`, `openai` (OpenAI-compatible), `elevenlabs` |
 | `index.html` | Toàn bộ UI: sidebar phiên, chat, viewer, media dock, hộp ⚙. Thư viện qua CDN: marked, DOMPurify, mermaid, SheetJS |
+| `web/` | UI mới (React + TypeScript + Vite + Tailwind, kiểu shadcn/ui), build ra `web/dist` (không commit). Có `web/dist/index.html` thì `/` dùng UI mới, không thì dùng `index.html` (UI cũ, luôn mở được ở `/legacy`) |
 
 ```mermaid
 flowchart LR
@@ -204,7 +205,9 @@ Mọi `/api/*` cần header `X-Token` (token sinh ngẫu nhiên mỗi lần ch�
 
 | Method | Path | Mô tả |
 |---|---|---|
-| GET | `/` | Trang UI (nhúng token + cấu hình công khai) |
+| GET | `/` | Trang UI (nhúng token + cấu hình công khai): `web/dist/index.html` nếu đã build (đổi thư mục bằng `CCDESK_WEB_DIST`), không thì `index.html` cũ |
+| GET | `/legacy` | Luôn là UI cũ `index.html` |
+| GET | `/assets/*` | File tĩnh của UI mới trong `web/dist/assets` (không ra ngoài thư mục này, sai → 404) |
 | GET | `/raw/<token>/<path>` | Nội dung file (html/svg kèm CSP sandbox) |
 | GET | `/api/sessions` | Danh sách phiên |
 | GET | `/api/session?id=` | Chi tiết một phiên |
@@ -213,6 +216,7 @@ Mọi `/api/*` cần header `X-Token` (token sinh ngẫu nhiên mỗi lần ch�
 | GET | `/api/files?cwd=&q=` | Gợi ý `@`: tối đa 40 đường dẫn tương đối (tên file > đường dẫn > khớp mờ), cache 30 s, bỏ thư mục ẩn/rác |
 | GET | `/api/commands?cwd=` | Gợi ý `/`: `.claude/commands/**.md` + `.claude/skills/*/SKILL.md` của dự án và user (mô tả từ frontmatter) + `slash_commands` từ init gần nhất, trừ lệnh chỉ dùng trong terminal |
 | GET | `/api/config` | Cấu hình AI công khai (không có key) + `ready` từng tác vụ |
+| GET | `/api/agent-models` | Model của router mà `claude` đang gọi (`ANTHROPIC_BASE_URL`/v1/models, key lấy từ `ANTHROPIC_AUTH_TOKEN`/`ANTHROPIC_API_KEY`/provider `9router`, cache 60 s) → `{via_router, base_url, default_model, models, error?}`; không bao giờ trả key. Không có `ANTHROPIC_BASE_URL` → `via_router: false` |
 | POST | `/api/config` | Lưu `{providers, tasks}`. `api_key: "__KEEP__"` = giữ key cũ, `_from` = tên cũ khi đổi tên |
 | POST | `/api/models` | `{name, conf}` → danh sách model của provider (dùng được cả cấu hình chưa lưu) |
 | POST | `/api/run` | Chạy `claude`, trả NDJSON stream |

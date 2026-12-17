@@ -116,6 +116,8 @@ def atomic_write_json(path, obj, **dump_kw):
 
 
 APP_DIR = Path(__file__).resolve().parent
+# giao diện mới (React, build ở web/dist); chưa build thì / dùng index.html cũ. CCDESK_WEB_DIST: dùng cho test
+WEB_DIST = Path(os.environ.get("CCDESK_WEB_DIST") or APP_DIR / "web" / "dist")
 CONFIG_PATH = Path(os.environ.get("CCDESK_CONFIG") or APP_DIR / "config.json")  # CCDESK_CONFIG: dùng cho test
 CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
 PORT = int(os.environ.get("CCDESK_PORT", "8765"))
@@ -1761,11 +1763,36 @@ def claude_bin():
 
 # ---------------------------------------------------------------- HTTP
 
+_agent_models_cache = {}  # (url, key) -> (time, kết quả)
+def agent_models():
+    """Model của router mà claude đang gọi (ANTHROPIC_BASE_URL, vd 9router), cho ô chọn model. Không bao giờ trả key."""
+    base = os.environ.get("ANTHROPIC_BASE_URL", "").strip()
+    default = os.environ.get("ANTHROPIC_MODEL", "")
+    if not base:
+        return {"via_router": False, "base_url": "", "default_model": default, "models": []}
+    key = (os.environ.get("ANTHROPIC_AUTH_TOKEN") or os.environ.get("ANTHROPIC_API_KEY")
+           or (CFG.get("providers", {}).get("9router") or {}).get("api_key") or "")
+    url = base.rstrip("/")
+    if not url.endswith("/v1"):
+        url += "/v1"
+    hit = _agent_models_cache.get((url, key))
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    out = {"via_router": True, "base_url": base, "default_model": default, "models": []}
+    try:
+        out["models"] = providers.make("agent", {"type": "openai", "base_url": url, "api_key": key}).models()
+    except Exception as e:  # noqa: BLE001
+        msg = str(e)
+        out["error"] = msg.replace(key, "***") if key else msg
+        return out  # lỗi thì không cache, lần sau thử lại
+    _agent_models_cache[(url, key)] = (time.time(), out)
+    return out
 MIME = {".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".svg": "image/svg+xml",
         ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
         ".gif": "image/gif", ".webp": "image/webp", ".css": "text/css; charset=utf-8",
         ".js": "text/javascript; charset=utf-8", ".mp4": "video/mp4", ".webm": "video/webm",
-        ".wav": "audio/wav", ".mp3": "audio/mpeg"}
+        ".wav": "audio/wav", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".woff": "font/woff",
+        ".ttf": "font/ttf", ".json": "application/json"}
 
 
 def send_control(io, obj):
@@ -3993,11 +4020,15 @@ class Handler(BaseHTTPRequestHandler):
         if self._remote() and not remote_pin_set():
             return self._login_page("Chưa đặt PIN trên máy: chạy ~/.ccdesk/set-remote-pin.sh", 403)
         if not self._remote_ok():
-            if u.path in ("/", "/pipelines", "/evals", "/trace", "/login"):
+            if u.path in ("/", "/legacy", "/pipelines", "/evals", "/trace", "/login"):
                 return self._login_page()
             return self._err("unauthorized", 401)
         if u.path == "/":
             return self._index()
+        if u.path == "/legacy":
+            return self._index(legacy=True)
+        if u.path.startswith("/assets/"):
+            return self._asset(unquote(u.path[len("/assets/"):]))
         if u.path == "/pipelines":
             return self._index("pipelines.html")
         if u.path in ("/evals", "/trace"):
@@ -4058,6 +4089,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(list_dir(q.get("path", "")))
             if u.path == "/api/config":
                 return self._json(public_cfg())
+            if u.path == "/api/agent-models":
+                return self._json(agent_models())
             if u.path == "/api/today":
                 return self._json(extras.today())
             if u.path == "/api/asks":
@@ -4205,12 +4238,25 @@ class Handler(BaseHTTPRequestHandler):
             return self._err(str(e), 500)
         self._err("not found", 404)
 
-    def _index(self, page="index.html"):
-        html = (APP_DIR / page).read_text("utf-8")
+    def _index(self, page="index.html", legacy=False):
+        f = APP_DIR / page
+        if page == "index.html" and not legacy and (WEB_DIST / "index.html").is_file():
+            f = WEB_DIST / "index.html"
+        html = f.read_text("utf-8")
         cfg = {"home": str(Path.home()), "claude": bool(claude_bin()), "ai": public_cfg(), "api": API_VERSION}
         html = html.replace("__TOKEN__", TOKEN).replace("__CFG__", json.dumps(cfg, ensure_ascii=False))
         self._send(200, "text/html; charset=utf-8", html.encode())
 
+    def _asset(self, rest):
+        root = (WEB_DIST / "assets").resolve()
+        try:
+            f = (root / rest).resolve()
+            ok = f.is_relative_to(root) and f.is_file()
+        except (OSError, ValueError):  # vd byte null trong đường dẫn
+            ok = False
+        if not ok:
+            return self._err("not found", 404)
+        self._send(200, MIME.get(f.suffix.lower()) or "application/octet-stream", f.read_bytes())
     def _raw(self, p):
         f = Path(p)
         if not path_readable(f):  # kiểm trước is_file để không lộ file nhạy cảm có hay không

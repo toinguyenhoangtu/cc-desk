@@ -1737,5 +1737,109 @@ class RunTelegramMcpTest(unittest.TestCase):
         self.assertEqual(json.loads(self.cfg.read_text("utf-8"))["account"], "")
 
 
+class WebUITest(unittest.TestCase):
+    """Giao diện mới ở web/dist (/, /assets/*), /legacy và /api/agent-models (model của router claude đang dùng)."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="ccdesk-web-"))
+        dist = cls.tmp / "dist"
+        (dist / "assets").mkdir(parents=True)
+        (dist / "index.html").write_text(
+            '<!doctype html><script>\nconst TOKEN = "__TOKEN__";\nconst CFG = __CFG__;\nconst API_VERSION = 12;\n'
+            '</script><div id="new-ui"></div>\n', "utf-8")
+        (dist / "assets" / "app.js").write_text("console.log(1)", "utf-8")
+        cls.mock_port = free_port()
+        cls.mock = ThreadingHTTPServer(("127.0.0.1", cls.mock_port), Mock)
+        threading.Thread(target=cls.mock.serve_forever, daemon=True).start()
+        cls.cfg_path = cls.tmp / "config.json"
+        cls.cfg_path.write_text("{}", "utf-8")
+        cls.port = free_port()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+        env.update({"HOME": str(cls.tmp / "home"), "CCDESK_PORT": str(cls.port), "CCDESK_CONFIG": str(cls.cfg_path),
+                    "CCDESK_NO_WARMUP": "1", "CCDESK_WEB_DIST": str(dist),
+                    "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{cls.mock_port}", "ANTHROPIC_AUTH_TOKEN": "sk-agent-tok",
+                    "ANTHROPIC_MODEL": "kr/test-default"})
+        cls.proc = subprocess.Popen([sys.executable, str(ROOT / "app.py"), "--no-open"], env=env,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        for _ in range(100):
+            try:
+                html = urllib.request.urlopen(cls.base + "/", timeout=1).read().decode()
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError("app.py không khởi động được")
+        cls.html = html
+        cls.token = html.split('const TOKEN = "', 1)[1].split('"', 1)[0]
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate()
+        cls.proc.wait(5)
+        cls.mock.shutdown()
+    def get(self, path, token=False, host=None):
+        h = {}
+        if token:
+            h["X-Token"] = self.token
+        if host:
+            h["Host"] = host
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.base + path, headers=h), timeout=30) as r:
+                return r.status, r.read(), r.headers
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(), e.headers
+    def test_new_ui_at_root(self):
+        self.assertIn('<div id="new-ui">', self.html)
+        self.assertNotIn("__TOKEN__", self.html)
+        self.assertTrue(self.token and len(self.token) > 10)
+        cfg = json.loads(self.html.split("const CFG = ", 1)[1].split(";\n", 1)[0])
+        self.assertEqual(cfg["api"], 12)
+        self.assertIn("const API_VERSION = 12;", self.html)
+    def test_legacy_route(self):
+        code, body, _ = self.get("/legacy")
+        self.assertEqual(code, 200)
+        body = body.decode()
+        self.assertIn('id="btnNew"', body)
+        self.assertIn(f'const TOKEN = "{self.token}"', body)
+    def test_assets(self):
+        code, body, h = self.get("/assets/app.js")
+        self.assertEqual((code, body), (200, b"console.log(1)"))
+        self.assertTrue(h["Content-Type"].startswith("text/javascript"))
+        for bad in ("/assets/../index.html", "/assets/%2e%2e/index.html", "/assets/%2e%2e/%2e%2e/app.py",
+                    "/assets/%2e%2e/app.py", "/assets/nope.js", "/assets/"):
+            self.assertNotEqual(self.get(bad)[0], 200, bad)
+        self.assertEqual(self.get("/assets/app.js", host="evil.com")[0], 403)
+    def test_agent_models(self):
+        self.assertEqual(self.get("/api/agent-models")[0], 401)
+        Mock.calls.clear()
+        code, body, _ = self.get("/api/agent-models", token=True)
+        self.assertEqual(code, 200)
+        self.assertNotIn(b"sk-agent-tok", body)
+        r = json.loads(body)
+        self.assertEqual(r["models"], ["hermes-3", "tts-1"])
+        self.assertEqual(r["default_model"], "kr/test-default")
+        self.assertTrue(r["via_router"])
+        auth = [c[2].get("Authorization") for c in Mock.calls if c[:2] == ("GET", "/v1/models")]
+        self.assertEqual(auth, ["Bearer sk-agent-tok"])
+class AgentModelsUnitTest(unittest.TestCase):
+    def test_no_router(self):
+        sys.path.insert(0, str(ROOT))
+        import app
+        from unittest import mock
+        env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+        with mock.patch.dict(os.environ, env, clear=True):
+            r = app.agent_models()
+        self.assertEqual(r, {"via_router": False, "base_url": "", "default_model": "", "models": []})
+    def test_error_scrubs_key(self):
+        sys.path.insert(0, str(ROOT))
+        import app
+        from unittest import mock
+        env = {"ANTHROPIC_BASE_URL": f"http://127.0.0.1:{free_port()}/v1", "ANTHROPIC_AUTH_TOKEN": "sk-hidden"}
+        with mock.patch.dict(os.environ, env):
+            with mock.patch.object(app.providers, "make", side_effect=RuntimeError("boom sk-hidden")):
+                r = app.agent_models()
+        self.assertTrue(r["via_router"])
+        self.assertEqual(r["models"], [])
+        self.assertNotIn("sk-hidden", json.dumps(r))
 if __name__ == "__main__":
     unittest.main()
