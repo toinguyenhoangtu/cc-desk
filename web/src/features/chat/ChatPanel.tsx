@@ -108,7 +108,10 @@ export function ChatPanel() {
   }, [messages, run.t0]);
   useLayoutEffect(() => {
     const vp = viewportRef.current;
-    if (vp && stick.current) vp.scrollTop = vp.scrollHeight;
+    if (!vp) return;
+    // hướng dẫn đọc từ trên xuống: không kéo xuống cuối
+    if (showGuide) vp.scrollTop = 0;
+    else if (stick.current) vp.scrollTop = vp.scrollHeight;
   }, [messages, run.items, showGuide]);
 
   // Esc toàn trang: thẻ quyền đang chờ → từ chối; không thì dừng lượt chạy
