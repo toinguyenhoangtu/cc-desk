@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { AlertTriangle, Check, FolderOpen, Info, Loader2, X } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Composer } from "@/features/composer/Composer";
 import { OnboardingGuide } from "@/features/onboarding/OnboardingGuide";
 import { basename, cleanTitle, cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
+import { AiAvatar } from "./AiAvatar";
 import { MessageList } from "./MessageList";
 import { PermissionCard } from "./PermissionCard";
 import { pendingPermissions, type Item } from "./runReducer";
@@ -18,26 +19,32 @@ function toolLabel(name: string) {
   return m ? `${m[2]} · ${m[1].replace(/^claude_ai_/, "")}` : name;
 }
 
-function RunItem({ item }: { item: Item }) {
+/** Đường dẫn trong thư mục dự án → đường dẫn tương đối cho dễ đọc. */
+function shortPath(summary: string, cwd: string) {
+  const root = cwd.replace(/\/$/, "") + "/";
+  return cwd && summary.startsWith(root) ? summary.slice(root.length) : summary;
+}
+function RunItem({ item, cwd }: { item: Item; cwd: string }) {
   switch (item.kind) {
     case "user":
       return (
         <div className="flex flex-col items-end gap-1">
-          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ph-action-secondary px-4 py-2.5 text-body2 text-foreground">
+          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ph-action-secondary px-4 py-2.5 text-body1 text-foreground">
             {item.text}
           </div>
-          {item.queue && <span className="text-caption text-ph-text-tertiary">{item.queue}</span>}
+          {item.queue && <span className="text-caption text-ph-text-secondary">{item.queue}</span>}
         </div>
       );
     case "assistant":
       return (
-        <div className={cn("rounded-2xl bg-ph-surface-base px-4 py-3 shadow-xs", item.live && "ring-1 ring-ph-border-focus/20")}>
-          <Markdown text={item.text} live={item.live} />
+        <div className="flex gap-3">
+          <AiAvatar />
+          <Markdown text={item.text} live={item.live} size="base" className="min-w-0 flex-1" />
         </div>
       );
     case "thinking":
       return (
-        <details className="rounded-xl bg-ph-surface-sunken px-3 py-2 text-caption2 text-ph-text-tertiary">
+        <details className="ml-10 rounded-xl bg-ph-surface-sunken px-3 py-2 text-body2 text-ph-text-secondary">
           <summary className="cursor-pointer select-none">{item.done ? "∴ Đã suy nghĩ (bấm để xem)" : "∴ Đang suy nghĩ…"}</summary>
           <div className="mt-2 whitespace-pre-wrap">{item.text}</div>
         </details>
@@ -45,20 +52,23 @@ function RunItem({ item }: { item: Item }) {
     case "tool":
       return (
         <div
-          className={cn("flex items-center gap-2 px-1 text-caption2 text-ph-text-tertiary", item.sub && "pl-7")}
+          className={cn(
+            "ml-3.5 flex items-center gap-2 border-l-2 border-ph-border-divider py-1 pl-6 text-body2 text-ph-text-secondary",
+            item.sub && "pl-12",
+          )}
           title={item.summary}
           data-tool={item.name}
           data-status={item.status}
         >
           {item.status === "run" ? (
-            <Loader2 className="size-3.5 shrink-0 animate-spin text-ph-text-brand" />
+            <Loader2 className="size-4 shrink-0 animate-spin text-ph-text-brand" />
           ) : item.status === "ok" ? (
-            <Check className="size-3.5 shrink-0 text-ph-status-success-text" />
+            <Check className="size-4 shrink-0 text-ph-status-success-text" />
           ) : (
-            <X className="size-3.5 shrink-0 text-ph-status-danger-text" />
+            <X className="size-4 shrink-0 text-ph-status-danger-text" />
           )}
-          <span className="shrink-0 font-medium text-ph-text-secondary">{toolLabel(item.name)}</span>
-          {item.summary && <span className="truncate">· {item.summary}</span>}
+          <span className="shrink-0 font-medium text-foreground">{toolLabel(item.name)}</span>
+          {item.summary && <span className="truncate font-mono text-caption2">{shortPath(item.summary, cwd)}</span>}
         </div>
       );
     case "note": {
@@ -66,13 +76,13 @@ function RunItem({ item }: { item: Item }) {
       return (
         <div
           className={cn(
-            "flex items-start gap-2 rounded-xl px-3 py-2 text-caption2",
+            "flex items-start gap-2 rounded-xl px-3 py-2 text-body2",
             item.level === "info" && "bg-ph-surface-sunken text-ph-text-secondary",
             item.level === "warn" && "bg-ph-status-warning-subtle text-foreground",
             item.level === "err" && "bg-ph-status-danger-subtle text-ph-status-danger-text",
           )}
         >
-          <Icon className="mt-0.5 size-3.5 shrink-0" />
+          <Icon className="mt-0.5 size-4 shrink-0" />
           <span className="whitespace-pre-wrap break-words">{item.text}</span>
         </div>
       );
@@ -88,6 +98,7 @@ export function ChatPanel() {
   const truncated = useApp((s) => s.truncated);
   const loading = useApp((s) => s.loadingSession);
   const guideOpen = useApp((s) => s.guideOpen);
+  const setViewer = useApp((s) => s.setViewer);
   const run = useRun();
   const showGuide = guideOpen || (!current.sessionId && messages.length === 0 && run.items.length === 0);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -131,23 +142,31 @@ export function ChatPanel() {
   }, []);
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col">
+    <main className="flex min-w-0 flex-1 flex-col bg-ph-surface-base">
       {(current.sessionId || current.cwd) && !showGuide && (
-        <div className="flex h-11 shrink-0 items-center gap-2 border-b bg-ph-surface-base px-4">
-          <span className="truncate text-label2 font-medium text-foreground">{cleanTitle(current.title) || "Phiên mới"}</span>
-          <Badge variant="muted" title={current.cwd} className="shrink-0">
-            <FolderOpen className="size-3" /> {basename(current.cwd)}
-          </Badge>
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-ph-surface-base px-4">
+          <span className="truncate text-label1 font-semibold text-foreground" title={cleanTitle(current.title) || undefined}>
+            {cleanTitle(current.title) || "Phiên mới"}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 shrink-0 gap-1.5 px-2 font-normal text-ph-text-secondary"
+            title={`${current.cwd} · bấm để xem file`}
+            onClick={() => setViewer({ open: true, dir: current.cwd, tab: "tree" })}
+          >
+            <FolderOpen className="size-3.5" /> <span className="max-w-48 truncate">{basename(current.cwd)}</span>
+          </Button>
           {loading && <Loader2 className="size-4 animate-spin text-ph-text-tertiary" />}
         </div>
       )}
-      <ScrollArea className="min-h-0 flex-1" viewportRef={viewportRef}>
+      <ScrollArea className="min-h-0 flex-1 bg-ph-surface-base" viewportRef={viewportRef}>
         {showGuide ? (
           <OnboardingGuide />
         ) : (
           <MessageList messages={messages} truncated={truncated}>
             {run.items.map((it) => (
-              <RunItem key={it.key} item={it} />
+              <RunItem key={it.key} item={it} cwd={current.cwd} />
             ))}
           </MessageList>
         )}

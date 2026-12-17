@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { File, Folder, Loader2, Send, Square } from "lucide-react";
+import { File, Folder, FolderOpen, Loader2, Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
-import { getJSON } from "@/lib/api";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CFG, getJSON } from "@/lib/api";
 import { basename, cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
 import type { Command } from "@/types/api";
@@ -38,6 +40,27 @@ function elapsed(t0: number, now: number) {
   return `${sec >= 60 ? Math.floor(sec / 60) + "m " : ""}${sec % 60}s`;
 }
 
+/** Thư mục phiên sẽ chạy, ngay cạnh ô nhập; bấm để đổi. */
+function FolderChip({ cwd }: { cwd: string }) {
+  const picked = !!cwd && cwd !== CFG.home;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label="Thư mục dự án"
+          className={cn("h-8 max-w-44 gap-1.5 font-normal", !picked && "border-ph-status-warning-border/60 text-ph-status-warning-text")}
+          onClick={() => useApp.getState().setPickerOpen(true)}
+        >
+          <FolderOpen className={picked ? "text-ph-text-brand" : undefined} />
+          <span className="truncate">{picked ? basename(cwd) : "Chọn thư mục"}</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{picked ? `Thư mục dự án: ${cwd}` : `Chưa chọn thư mục · đang dùng ${cwd || "thư mục nhà"}`}</TooltipContent>
+    </Tooltip>
+  );
+}
 export function Composer() {
   const run = useRun();
   const cwd = useApp((s) => s.current.cwd);
@@ -161,31 +184,32 @@ export function Composer() {
   };
 
   const tok = run.outTok + run.msgTok;
+  const picked = !!cwd && cwd !== CFG.home;
   return (
-    <div className="shrink-0 border-t bg-ph-surface-base px-4 pb-3 pt-2">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-        {run.running && (
-          <div className="flex items-center gap-2 text-caption2 text-ph-text-secondary" data-testid="progress">
-            <Loader2 className="size-3.5 animate-spin text-ph-text-brand" />
-            <span className="truncate">{run.activity || "Đang chạy…"}</span>
-            <span className="shrink-0 text-ph-text-tertiary">
-              ({elapsed(run.t0, now)}
-              {tok ? ` · ↓ ${fmtTok(tok)} tokens` : ""} · Esc để dừng)
-            </span>
-          </div>
-        )}
-        <div className="relative">
+    <div className="shrink-0 bg-ph-surface-base px-4 pb-4 pt-2">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
+        <div className="relative rounded-2xl border border-ph-border-strong bg-ph-surface-base shadow-sm transition-shadow focus-within:border-ph-border-focus focus-within:ring-2 focus-within:ring-ph-border-focus/15">
+          {run.running && (
+            <div className="flex items-center gap-2 border-b px-4 py-2 text-caption2 text-ph-text-secondary" data-testid="progress">
+              <Loader2 className="size-3.5 shrink-0 animate-spin text-ph-text-brand" />
+              <span className="truncate">{run.activity || "Đang chạy…"}</span>
+              <span className="shrink-0">
+                ({elapsed(run.t0, now)}
+                {tok ? ` · ↓ ${fmtTok(tok)} tokens` : ""} · Esc để dừng)
+              </span>
+            </div>
+          )}
           {ac && (
             <div
               ref={acRef}
               className="absolute bottom-full left-0 z-30 mb-2 max-h-72 w-full overflow-y-auto rounded-xl border bg-popover p-1 shadow-lg"
               onMouseDown={(e) => e.preventDefault()}
             >
-              <div className="px-2 py-1 text-caption text-ph-text-tertiary">
+              <div className="px-2 py-1 text-caption text-ph-text-secondary">
                 {ac.kind === "/" ? "Lệnh / skill" : `File trong ${basename(cwd)}`} · ↑↓ chọn · Tab/Enter chèn · Esc đóng
               </div>
               {ac.items.length === 0 && ac.kind === "/" && (
-                <div className="px-2 py-2 text-body2 text-ph-text-tertiary">{ac.empty}</div>
+                <div className="px-2 py-2 text-body2 text-ph-text-secondary">{ac.empty}</div>
               )}
               {ac.kind === "/"
                 ? ac.items.map((c, j) => (
@@ -196,8 +220,8 @@ export function Composer() {
                       className={cn("flex cursor-pointer items-baseline gap-2 rounded-lg px-2 py-1.5", j === ac.i && "bg-accent")}
                     >
                       <b className="shrink-0 text-body2 font-semibold text-foreground">/{c.name}</b>
-                      <span className="truncate text-caption2 text-ph-text-tertiary">{c.desc}</span>
-                      <span className="ml-auto shrink-0 text-caption text-ph-text-tertiary">{c.src}</span>
+                      <span className="truncate text-caption2 text-ph-text-secondary">{c.desc}</span>
+                      <span className="ml-auto shrink-0 text-caption text-ph-text-secondary">{c.src}</span>
                     </div>
                   ))
                 : ac.items.map((p, j) => {
@@ -214,7 +238,7 @@ export function Composer() {
                           {basename(p.replace(/\/$/, ""))}
                           {dir ? "/" : ""}
                         </b>
-                        <span className="truncate text-caption2 text-ph-text-tertiary">{p}</span>
+                        <span className="truncate text-caption2 text-ph-text-secondary">{p}</span>
                       </div>
                     );
                   })}
@@ -224,9 +248,9 @@ export function Composer() {
             ref={taRef}
             value={text}
             rows={2}
-            placeholder="Nhập yêu cầu… (⌘/Ctrl+Enter gửi · @ chèn file · / lệnh)"
+            placeholder={picked ? `Nhờ AI làm gì đó trong thư mục ${basename(cwd)}…` : "Chọn thư mục dự án rồi gõ yêu cầu…"}
             aria-label="Nhập yêu cầu"
-            className="max-h-[45vh] min-h-[64px] resize-none rounded-xl"
+            className="max-h-[45vh] min-h-[72px] resize-none rounded-2xl border-0 px-4 pt-3 text-body1 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             onChange={(e) => {
               setText(e.target.value);
               void acUpdate(e.target.value, e.target.selectionStart);
@@ -235,26 +259,33 @@ export function Composer() {
             onKeyDown={onKeyDown}
             onBlur={() => setTimeout(() => document.activeElement !== taRef.current && acClose(), 150)}
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ModeSelect />
-          <ModelPicker />
-          <span className="grow" />
-          {run.running && (
-            <Button variant="outline" size="sm" onClick={stop} title="Dừng (Esc)">
-              <Square className="fill-current" /> Dừng
-            </Button>
-          )}
-          <Button size="sm" onClick={send} disabled={!text.trim()} title="⌘/Ctrl+Enter">
-            <Send /> {run.running ? "Gửi thêm" : "Gửi"}
-          </Button>
-        </div>
-        {(run.status || run.model) && (
-          <div className="flex flex-wrap gap-x-3 text-caption text-ph-text-tertiary" data-testid="run-status">
-            {run.status && <span>{run.status}</span>}
-            {run.model && <span>Model: {run.model}</span>}
+          <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
+            <FolderChip cwd={cwd} />
+            <ModeSelect />
+            <ModelPicker />
+            <span className="ml-auto flex items-center gap-1.5">
+              {run.running && (
+                <Button variant="outline" size="icon" onClick={stop} title="Dừng (Esc)" aria-label="Dừng">
+                  <Square className="fill-current" />
+                </Button>
+              )}
+              <Button onClick={send} disabled={!text.trim()} title="⌘/Ctrl+Enter" className="h-9">
+                <Send /> {run.running ? "Gửi thêm" : "Gửi"}
+              </Button>
+            </span>
           </div>
-        )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-caption2 text-ph-text-secondary">
+          <span className="hidden sm:inline">
+            <Kbd>⌘/Ctrl</Kbd> + <Kbd>Enter</Kbd> gửi · <Kbd>@</Kbd> chèn file · <Kbd>/</Kbd> lệnh
+          </span>
+          {(run.status || run.model) && (
+            <span className="flex flex-wrap gap-x-3 sm:ml-auto" data-testid="run-status">
+              {run.status && <span>{run.status}</span>}
+              {run.model && <span>Model: {run.model}</span>}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

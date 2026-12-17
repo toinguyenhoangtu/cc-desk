@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
@@ -36,6 +38,11 @@ function permDetail(name: string | undefined, input: Record<string, unknown> = {
   return { code: JSON.stringify(input, null, 2).slice(0, 1500) };
 }
 
+/** Việc AI muốn làm, bằng lời thường (tên tool gốc vẫn hiện trong huy hiệu). */
+const ACTION: Record<string, string> = {
+  Bash: "chạy lệnh", Write: "tạo / ghi file", Edit: "sửa file", MultiEdit: "sửa file",
+  WebFetch: "mở trang web", WebSearch: "tìm trên web",
+};
 export function PermissionCard({ item }: { item: PermItem }) {
   const req = item.request;
   const name = req.display_name || req.tool_name || "tool";
@@ -75,28 +82,41 @@ export function PermissionCard({ item }: { item: PermItem }) {
     }
   };
 
+  const who = item.sub ? "Subagent" : "AI";
+  const title = `${who} muốn ${ACTION[req.tool_name || ""] ?? "dùng công cụ"}`;
+  const desc = req.description || d.note;
   return (
     <div
       data-perm={item.requestId}
       data-state={item.state}
       onKeyDown={onKeyDown}
       className={cn(
-        "rounded-xl border bg-ph-surface-base p-4 shadow-sm",
-        pending ? "border-ph-status-warning-border ring-2 ring-ph-status-warning-border/20" : "opacity-80",
+        "ml-10 rounded-2xl border bg-ph-surface-base",
+        pending ? "border-ph-status-warning-border p-4 shadow-md ring-4 ring-ph-status-warning-border/15" : "px-4 py-2.5 opacity-90",
       )}
     >
-      <div className="text-body2 text-foreground">
-        🔐 {item.sub ? "Subagent" : "AI"} muốn dùng <b>{name}</b>
-        {d.head && (
-          <>
-            {" · "}
-            <code className="rounded bg-ph-surface-sunken px-1 font-mono text-caption2">{d.head}</code>
-          </>
-        )}
-        {item.outcome && <span className="text-ph-text-tertiary"> · {item.outcome}</span>}
-        {(req.description || d.note) && <div className="mt-1 text-caption2 text-ph-text-tertiary">{req.description || d.note}</div>}
+      <div className="flex items-start gap-3">
+        <span
+          className={cn(
+            "flex shrink-0 items-center justify-center rounded-full",
+            pending ? "size-9 bg-ph-status-warning-subtle text-ph-status-warning-text" : "size-6 text-ph-text-secondary",
+          )}
+        >
+          {pending ? <ShieldAlert className="size-5" /> : <ShieldCheck className="size-4" />}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={cn("font-semibold text-foreground", pending ? "text-body1" : "text-body2")}>{title}</span>
+            <Badge variant="muted" className="font-mono">
+              {name}
+            </Badge>
+            {item.outcome && <span className="text-body2 text-ph-text-secondary">{item.outcome}</span>}
+          </div>
+          {pending && d.head && <code className="truncate font-mono text-caption2 text-foreground" title={d.head}>{d.head}</code>}
+          {pending && desc && <p className="text-body2 text-ph-text-secondary">{desc}</p>}
+        </div>
       </div>
-      {(d.diff || d.code) && (
+      {pending && (d.diff || d.code) && (
         <pre className="mt-3 max-h-72 overflow-auto rounded-lg bg-ph-surface-inverse p-3 font-mono text-caption2 text-ph-text-inverse">
           {d.diff
             ? d.diff.map(([k, l], i) => (
@@ -108,30 +128,38 @@ export function PermissionCard({ item }: { item: PermItem }) {
         </pre>
       )}
       {pending && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button ref={allowRef} size="sm" disabled={busy} onClick={() => void answer("allow")}>
-            Cho phép <Kbd className="border-white/40 bg-white/20 text-white">1</Kbd>
-          </Button>
-          {rules.length > 0 && (
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void answer("always")}>
-              Luôn cho phép <Kbd>2</Kbd>
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button ref={allowRef} disabled={busy} onClick={() => void answer("allow")}>
+              Cho phép <Kbd className="border-white/40 bg-white/20 text-white">1</Kbd>
             </Button>
-          )}
+            {rules.length > 0 && (
+              <Button variant="secondary" disabled={busy} onClick={() => void answer("always")}>
+                Luôn cho phép <Kbd>2</Kbd>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              disabled={busy}
+              className="border-ph-status-danger-border/50 text-ph-status-danger-text hover:bg-ph-status-danger-subtle"
+              onClick={() => void answer("deny")}
+            >
+              Từ chối <Kbd>3 · Esc</Kbd>
+            </Button>
+          </div>
           <Input
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Từ chối kèm chỉ dẫn (tuỳ chọn)…"
-            className="h-8 min-w-40 flex-1 text-caption2"
+            placeholder="Lý do từ chối / chỉ dẫn cho AI (tuỳ chọn, Enter để từ chối)…"
+            aria-label="Lý do từ chối"
+            className="mt-2 h-9 w-full text-body2"
           />
-          <Button size="sm" variant="destructive" disabled={busy} onClick={() => void answer("deny")}>
-            Từ chối <Kbd className="border-white/40 bg-white/20 text-white">3 · Esc</Kbd>
-          </Button>
-        </div>
-      )}
-      {pending && rules.length > 0 && (
-        <div className="mt-2 text-caption text-ph-text-tertiary">
-          "Luôn cho phép" lưu quy tắc <code>{rules.join(", ")}</code> vào .claude/settings.local.json của dự án
-        </div>
+          {rules.length > 0 && (
+            <div className="mt-2 text-caption2 text-ph-text-secondary">
+              “Luôn cho phép” lưu quy tắc <code className="font-mono">{rules.join(", ")}</code> vào .claude/settings.local.json của dự án
+            </div>
+          )}
+        </>
       )}
     </div>
   );

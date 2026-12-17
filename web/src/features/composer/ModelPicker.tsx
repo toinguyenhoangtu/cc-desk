@@ -49,11 +49,12 @@ export function ModelPicker({ disabled }: { disabled?: boolean }) {
           aria-expanded={open}
           aria-label="Chọn model"
           disabled={disabled}
-          className="h-8 max-w-72 justify-between gap-1.5 font-normal"
+          className="h-8 max-w-56 justify-between gap-1.5 font-normal"
           data-testid="model-picker"
+          title={value ? `Model: ${value}` : `Model mặc định: ${agent?.default_model || "theo claude"}`}
         >
           <Cpu className="text-ph-text-brand" />
-          <span className="truncate font-mono">{value || defaultLabel}</span>
+          <span className={cn("truncate", value && "font-mono")}>{value || "Model mặc định"}</span>
           <ChevronDown className="opacity-60" />
         </Button>
       </PopoverTrigger>
