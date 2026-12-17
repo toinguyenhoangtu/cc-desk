@@ -2,7 +2,16 @@ import { Wrench } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
 import type { SessionMessage } from "@/types/api";
 
-export function MessageList({ messages, truncated }: { messages: SessionMessage[]; truncated?: boolean }) {
+export function MessageList({
+  messages,
+  truncated,
+  children,
+}: {
+  messages: SessionMessage[];
+  truncated?: boolean;
+  /** Phần của lượt đang chạy, nối sau lịch sử. */
+  children?: React.ReactNode;
+}) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6">
       {truncated && (
@@ -31,6 +40,7 @@ export function MessageList({ messages, truncated }: { messages: SessionMessage[
           </div>
         );
       })}
+      {children}
     </div>
   );
 }

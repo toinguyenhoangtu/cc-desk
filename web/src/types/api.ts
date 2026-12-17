@@ -61,3 +61,30 @@ export interface Command {
   desc: string;
   src: string;
 }
+
+/** Một mục của GET /api/runs (lượt chạy chưa xong trên server). */
+export interface ActiveRun {
+  run_id: string;
+  session_id: string | null;
+  cwd: string;
+  source: string;
+  running: boolean;
+  events: number;
+  asks: { request_id: string; code?: string; request: PermRequest }[];
+  next_run_id?: string | null;
+}
+
+export interface PermSuggestion {
+  type: string;
+  rules?: { toolName: string; ruleContent?: string }[];
+}
+/** request của control_request can_use_tool (claude hỏi quyền dùng tool). */
+export interface PermRequest {
+  subtype?: string;
+  tool_name?: string;
+  display_name?: string;
+  input?: Record<string, unknown>;
+  description?: string;
+  permission_suggestions?: PermSuggestion[];
+  agent_id?: string;
+}

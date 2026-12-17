@@ -67,6 +67,8 @@ interface AppState {
   guideOpen: boolean;
   showBg: boolean;
   pickerOpen: boolean;
+  /** Chế độ quyền + model của thư mục đang mở (nhớ theo cwd trong localStorage). */
+  prefs: Prefs;
 
   loadSessions: () => Promise<void>;
   setSearchHits: (q: string, hits: SessionSummary[]) => void;
@@ -77,6 +79,11 @@ interface AppState {
   setShowBg: (v: boolean) => void;
   setPickerOpen: (v: boolean) => void;
   setViewer: (v: Partial<ViewerState>) => void;
+  setPrefs: (p: Partial<Prefs>) => void;
+  /** Lượt chạy mới báo session_id (system/init) → phiên hiện tại mang id đó. */
+  setRunSession: (sessionId: string) => void;
+  /** File AI vừa ghi/sửa → đầu danh sách "File AI đã sửa". */
+  addTouched: (paths: string[]) => void;
 }
 
 export const useApp = create<AppState>((set, get) => ({
@@ -92,6 +99,7 @@ export const useApp = create<AppState>((set, get) => ({
   guideOpen: false,
   showBg: readJSON<boolean>(SHOW_BG_KEY, false),
   pickerOpen: false,
+  prefs: getPrefs(CFG.home),
 
   loadSessions: async () => {
     const sessions = await getJSON<SessionSummary[]>("/api/sessions");
@@ -107,6 +115,7 @@ export const useApp = create<AppState>((set, get) => ({
         messages: d.messages,
         truncated: d.truncated,
         guideOpen: false,
+        prefs: getPrefs(d.cwd || get().current.cwd),
         viewer: { ...get().viewer, dir: d.cwd || get().viewer.dir, file: null, touched: d.touched },
       });
     } finally {
@@ -118,6 +127,7 @@ export const useApp = create<AppState>((set, get) => ({
       current: { sessionId: null, cwd, title: "" },
       messages: [],
       truncated: false,
+      prefs: getPrefs(cwd),
       viewer: { ...get().viewer, dir: cwd, file: null, touched: [] },
     }),
   loadAgentModels: async () => {
@@ -131,4 +141,14 @@ export const useApp = create<AppState>((set, get) => ({
   },
   setPickerOpen: (pickerOpen) => set({ pickerOpen }),
   setViewer: (v) => set({ viewer: { ...get().viewer, ...v } }),
+  setPrefs: (p) => {
+    const prefs = { ...get().prefs, ...p };
+    savePrefs(get().current.cwd, prefs);
+    set({ prefs });
+  },
+  setRunSession: (sessionId) => set({ current: { ...get().current, sessionId } }),
+  addTouched: (paths) => {
+    const v = get().viewer;
+    set({ viewer: { ...v, touched: [...paths, ...v.touched.filter((x) => !paths.includes(x))] } });
+  },
 }));

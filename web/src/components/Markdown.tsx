@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef } from "react";
 import { renderMarkdown, renderMermaid } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
 
-export function Markdown({ text, className }: { text: string; className?: string }) {
+/** live: đang stream → chưa vẽ mermaid (khối còn dở). */
+export function Markdown({ text, className, live }: { text: string; className?: string; live?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const html = useMemo(() => renderMarkdown(text), [text]);
   useEffect(() => {
-    if (ref.current) void renderMermaid(ref.current);
-  }, [html]);
+    if (ref.current && !live) void renderMermaid(ref.current);
+  }, [html, live]);
   return (
     <div
       ref={ref}
