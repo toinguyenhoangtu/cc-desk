@@ -13,7 +13,7 @@ export interface SessionSummary {
   cwd: string;
   mtime: number; // giây
   size?: number;
-  kind?: "eval" | "worker" | string;
+  kind?: "eval" | "worker" | "test" | string;
   snippet?: string;
   hits?: number;
 }

@@ -1,10 +1,12 @@
 /* global window, document -- dùng trong page.evaluate / waitForFunction (chạy trong trình duyệt) */
 // E2E thật: giao diện React → app.py → claude → 9router.
 //   E2E_URL   (mặc định http://127.0.0.1:8777/)  server thử, chạy bằng: CCDESK_PORT=8777 CCDESK_NO_WARMUP=1 ccdesk --no-open
-//   E2E_DIR   thư mục trống cho phiên mới (bắt buộc, ví dụ $(mktemp -d /tmp/ccdesk-e2e.XXXX))
+//   E2E_DIR   thư mục trống cho phiên mới (tuỳ chọn; bỏ trống → tự tạo $TMPDIR/ccdesk-e2e.XXXX).
+//             Tên phải bắt đầu bằng "ccdesk-e2e." để server gắn kind "test" và ẩn phiên khỏi danh sách.
 //   E2E_MODEL id model trên 9router, khác ANTHROPIC_MODEL (bỏ trống → tự chọn một id khác mặc định)
 // In "E2E: PASS" hoặc "E2E: FAIL …", chụp màn hình vào /tmp/ccdesk-e2e.png. Không in token.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
 const URL = process.env.E2E_URL || "http://127.0.0.1:8777/";
@@ -13,12 +15,10 @@ const SHOT = "/tmp/ccdesk-e2e.png";
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const PREFERRED = ["kr/claude-haiku-4.5", "kr/claude-haiku-5.5", "cu/claude-4.5-haiku", "cu/gpt-5.3-codex"];
 const log = (...a) => console.log("[e2e]", ...a);
-if (!DIR_IN) {
-  console.log("E2E: FAIL thiếu E2E_DIR");
-  process.exit(2);
-}
-fs.mkdirSync(DIR_IN, { recursive: true });
-const DIR = fs.realpathSync(DIR_IN); // /tmp → /private/tmp trên macOS
+if (DIR_IN) fs.mkdirSync(DIR_IN, { recursive: true });
+const DIR = fs.realpathSync(DIR_IN || fs.mkdtempSync(path.join(os.tmpdir(), "ccdesk-e2e."))); // /tmp → /private/tmp trên macOS
+if (!path.basename(DIR).startsWith("ccdesk-e2e."))
+  log(`cảnh báo: ${DIR} không bắt đầu bằng "ccdesk-e2e." → phiên thử sẽ hiện trong danh sách phiên`);
 // đường dẫn tuyệt đối: có model ghi nhầm "hello.md" vào thư mục phiên ~/.claude/projects/…
 const PROMPT = `Tạo file ${DIR}/hello.md có nội dung "# Xin chào" rồi trả lời OK`;
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
@@ -109,6 +109,16 @@ try {
   await page.getByTestId("viewer-list-touched").locator('[data-entry="hello.md"]').click();
   await page.getByTestId("file-body").getByText("Xin chào").waitFor({ timeout: 10000 });
   log("viewer hiện hello.md");
+  // phiên thử không được làm rối danh sách phiên của người dùng
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByText("Bắt đầu trong 3 bước").waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => {
+    const a = document.querySelector("aside");
+    return !!a && (!!a.querySelector("[data-session-id]") || /Chưa có phiên/.test(a.textContent || ""));
+  }, null, { timeout: 15000 });
+  if (path.basename(DIR).startsWith("ccdesk-e2e.") && (await page.locator(`[data-cwd="${DIR}"]`).count()) > 0)
+    throw new Error("phiên E2E vẫn hiện trong danh sách");
+  log("phiên thử đã ẩn khỏi danh sách");
   if (pageErrors.length) throw new Error(`lỗi JS trong trang: ${pageErrors.join(" | ")}`);
   ok = true;
   console.log(`E2E: PASS model=${model} permissions=${answered}`);

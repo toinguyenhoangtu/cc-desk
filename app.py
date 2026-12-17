@@ -625,6 +625,10 @@ def session_meta(f):
 
 
 EVAL_RUNS = str(Path.home() / ".ccdesk" / "evals" / "runs")
+_E2E_CWD = re.compile(r"(^|/)ccdesk-e2e\.[^/]+(/|$)")
+def is_test_cwd(cwd):
+    """Phiên do script kiểm thử tạo: thư mục ccdesk-e2e.* (web/scripts/e2e.mjs) hoặc ngay gốc /tmp."""
+    return bool(cwd) and (cwd in ("/tmp", "/private/tmp") or bool(_E2E_CWD.search(cwd)))
 
 
 def list_sessions():
@@ -636,8 +640,9 @@ def list_sessions():
         except OSError:
             continue
         if m:
-            kind = "eval" if m["cwd"].startswith(EVAL_RUNS) else "worker" if m["id"] in WORKER_SESSIONS else ""
-            out.append({**m, "kind": kind} if kind else m)  # UI ẩn phiên eval / nhân viên Kiro mặc định
+            kind = ("eval" if m["cwd"].startswith(EVAL_RUNS) else "worker" if m["id"] in WORKER_SESSIONS
+                    else "test" if is_test_cwd(m["cwd"]) else "")
+            out.append({**m, "kind": kind} if kind else m)  # UI ẩn phiên eval / nhân viên Kiro / kiểm thử mặc định
     return out
 
 

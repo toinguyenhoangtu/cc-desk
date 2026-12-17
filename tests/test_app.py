@@ -257,6 +257,25 @@ class CCDeskTest(unittest.TestCase):
         finally:
             hist.unlink()
 
+    def test_sessions_kind_test_for_e2e_and_tmp(self):
+        d = self.home / ".claude" / "projects" / "-tmp-proj"
+        cases = {"99999999-e2e1": "/private/tmp/ccdesk-e2e.Ab12", "99999999-tmp1": "/private/tmp",
+                 "99999999-real": "/private/tmp/myproj"}
+        files = []
+        try:
+            for sid, cwd in cases.items():
+                f = d / f"{sid}.jsonl"
+                f.write_text(json.dumps({"type": "user", "cwd": cwd, "message": {"content": "xin chào"}}) + "\n", "utf-8")
+                files.append(f)
+            _, ss, _ = self.req("/api/sessions")
+            by = {s["id"]: s for s in ss}
+            self.assertEqual(by["99999999-e2e1"].get("kind"), "test")
+            self.assertEqual(by["99999999-tmp1"].get("kind"), "test")
+            self.assertNotIn("kind", by["99999999-real"])
+        finally:
+            for f in files:
+                f.unlink()
+
     def test_context_tokens(self):
         hist = self.home / ".claude" / "projects" / "-tmp-proj" / "88888888-hhhh.jsonl"
         hist.write_text("\n".join(json.dumps(x) for x in [
