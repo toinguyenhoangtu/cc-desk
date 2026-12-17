@@ -3,9 +3,9 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-// Nút bo tròn kiểu lc-ui (paymenthub): primary gradient, secondary nền xanh nhạt
+// Nút CRM: góc 8px, cỡ gọn. Primary giữ gradient xanh paymenthub, thêm biến thể dark (gần đen) cho hành động chính của trang
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -15,13 +15,14 @@ const buttonVariants = cva(
         outline: "border border-ph-border-strong bg-ph-surface-base text-foreground hover:bg-ph-surface-sunken",
         ghost: "text-foreground hover:bg-ph-surface-sunken",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        dark: "bg-ph-action-dark text-ph-text-inverse hover:bg-ph-action-dark-hover",
         link: "text-ph-action-text underline-offset-4 hover:text-ph-action-text-hover hover:underline",
       },
       size: {
-        sm: "h-8 px-3 text-caption2",
-        default: "h-10 px-4 text-label2",
-        lg: "h-12 px-6 text-label1",
-        icon: "size-9",
+        sm: "h-7 px-2.5 text-body3",
+        default: "h-8 px-3 text-body3",
+        lg: "h-10 px-5 text-label2",
+        icon: "size-8",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

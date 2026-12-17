@@ -8,7 +8,9 @@ const twMerge = extendTailwindMerge({
       "font-size": [
         "text-title1", "text-title2", "text-title3", "text-heading1", "text-heading2", "text-heading3",
         "text-body1", "text-body2", "text-label1", "text-label2", "text-caption", "text-caption2",
+        "text-body3", "text-micro",
       ],
+      shadow: ["shadow-crm-card", "shadow-crm-lifted"],
     },
   },
 });

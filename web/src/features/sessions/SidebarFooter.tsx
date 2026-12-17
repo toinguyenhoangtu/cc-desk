@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-import { Bot, CircleHelp, Cpu, Settings, Wallet } from "lucide-react";
+import { Bot, CircleHelp, Cpu, History, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { getJSON } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { CFG, getJSON } from "@/lib/api";
+import { Avatar } from "@/components/crm";
+import { basename, cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
 import type { UsageInfo } from "@/types/api";
 
@@ -53,69 +51,72 @@ function KiroCost() {
   );
 }
 
-export function SidebarFooter({ hidden }: { hidden: number }) {
+/** Bật/tắt hiện phiên tự động (eval, Kiro, E2E). Ẩn khi không có phiên tự động nào. */
+export function AutoSessionsToggle({ hidden }: { hidden: number }) {
   const showBg = useApp((s) => s.showBg);
-  const agent = useApp((s) => s.agentModels);
-  const { setShowBg, setGuideOpen, setDrawerOpen } = useApp.getState();
-  const model = agent?.default_model || (agent ? "theo claude" : "");
+  const { setShowBg } = useApp.getState();
+  if (hidden <= 0 && !showBg) return null;
   return (
-    <div className="flex flex-col gap-1 border-t p-2">
-      {(hidden > 0 || showBg) && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start text-ph-text-secondary"
-              onClick={() => setShowBg(!showBg)}
-            >
-              <Bot />
-              {showBg ? "Ẩn phiên tự động" : `Hiện ${hidden} phiên tự động`}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">Phiên do bộ đánh giá (eval), nhân viên Kiro hoặc script kiểm thử E2E tạo ra</TooltipContent>
-        </Tooltip>
-      )}
-      <div className="flex items-center gap-2 pl-3 pr-1">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <KiroCost />
-          {model && (
-            <span
-              className="flex min-w-0 items-center gap-1.5 text-caption2 text-ph-text-secondary"
-              title={`Model mặc định (ANTHROPIC_MODEL): ${model} · đổi model cho từng thư mục ở ô nhập`}
-              data-testid="default-model"
-            >
-              <Cpu className="size-3.5 shrink-0 text-ph-text-tertiary" />
-              <span className="truncate">{model}</span>
-            </span>
-          )}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start text-ph-text-secondary"
+          onClick={() => setShowBg(!showBg)}
+        >
+          <Bot />
+          {showBg ? "Ẩn phiên tự động" : `Hiện ${hidden} phiên tự động`}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top">Phiên do bộ đánh giá (eval), nhân viên Kiro hoặc script kiểm thử E2E tạo ra</TooltipContent>
+    </Tooltip>
+  );
+}
+export function SidebarFooter() {
+  const agent = useApp((s) => s.agentModels);
+  const { setGuideOpen, setDrawerOpen } = useApp.getState();
+  const model = agent?.default_model || (agent ? "theo claude" : "");
+  const user = basename(CFG.home) || "Bạn";
+  return (
+    <div className="flex flex-col gap-1.5 border-t p-2">
+      <div className="flex gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="flex-1 justify-start text-ph-text-secondary"
+          onClick={() => {
+            setDrawerOpen(false);
+            setGuideOpen(true);
+          }}
+        >
+          <CircleHelp /> Hướng dẫn
+        </Button>
+        <Button variant="ghost" size="sm" asChild className="flex-1 justify-start text-ph-text-secondary">
+          <a href="/legacy" title="Mở giao diện cũ">
+            <History /> Giao diện cũ
+          </a>
+        </Button>
+      </div>
+      <div className="flex min-w-0 flex-col gap-0.5 px-2">
+        <KiroCost />
+        {model && (
+          <span
+            className="flex min-w-0 items-center gap-1.5 text-caption2 text-ph-text-secondary"
+            title={`Model mặc định (ANTHROPIC_MODEL): ${model} · đổi model cho từng thư mục ở ô nhập`}
+            data-testid="default-model"
+          >
+            <Cpu className="size-3.5 shrink-0 text-ph-text-tertiary" />
+            <span className="truncate">{model}</span>
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-2 rounded-lg border bg-ph-surface-base p-2 shadow-crm-card" data-testid="user-block">
+        <Avatar name={user} colorClass="bg-ph-text-primary" size="lg" />
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-body3 font-semibold text-foreground">{user}</span>
+          <span className="text-micro text-ph-text-secondary">Máy này</span>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Cài đặt" title="Cài đặt">
-              <Settings />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="end" className="w-64">
-            <DropdownMenuLabel className="text-caption2 font-normal text-ph-text-secondary">
-              Model mặc định: <span className="font-medium text-foreground">{model || "—"}</span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <a href="/legacy" title="Mở giao diện cũ, chọn ⋯ → ⚙ Cài đặt AI">
-                <Settings /> Cài đặt AI, tài khoản, thông báo…
-              </a>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => {
-                setDrawerOpen(false);
-                setGuideOpen(true);
-              }}
-            >
-              <CircleHelp /> Hướng dẫn sử dụng
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </div>
   );

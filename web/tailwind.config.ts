@@ -20,6 +20,10 @@ const PH = [
   "status-info-solid", "status-info-border", "status-info-text", "status-info-subtle", "status-on-solid",
   "overlay-backdrop", "overlay-scrim",
   "avatar-1", "avatar-2", "avatar-3", "avatar-4", "avatar-5", "avatar-6",
+  // lớp CRM (xem tokens.css)
+  "surface-sidebar-start", "surface-sidebar-end", "action-dark", "action-dark-hover",
+  "status-run", "status-run-subtle", "status-ask", "status-ask-subtle",
+  "status-done", "status-done-subtle", "status-error", "status-error-subtle",
 ];
 
 export default {
@@ -29,6 +33,7 @@ export default {
     extend: {
       colors: {
         ...Object.fromEntries(PH.map((n) => [`ph-${n}`, c(n)])),
+        ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`chart-${n}`, `rgb(var(--chart-${n}) / <alpha-value>)`])),
         background: c("surface-page"),
         foreground: c("text-primary"),
         card: { DEFAULT: c("surface-base"), foreground: c("text-primary") },
@@ -56,6 +61,9 @@ export default {
         label2: ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "0.01em" }],
         caption: ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.02em" }],
         caption2: ["0.8125rem", { lineHeight: "1.125rem", letterSpacing: "0.02em" }],
+        // CRM: chữ chrome gọn (nhãn nav, chip, đếm). Nội dung chat vẫn 14-16px
+        body3: ["0.8125rem", { lineHeight: "1.125rem" }],
+        micro: ["0.6875rem", { lineHeight: "1rem", letterSpacing: "0.01em" }],
       },
       boxShadow: {
         xs: "var(--shadow-xs)",
@@ -65,11 +73,14 @@ export default {
         xl: "var(--shadow-xl)",
         "2xl": "var(--shadow-2xl)",
         "3xl": "var(--shadow-3xl)",
+        // tiền tố crm- vì "shadow-card" trùng màu "card" (shadcn) và Tailwind sẽ sinh cả hai luật
+        "crm-card": "var(--shadow-card)",
+        "crm-lifted": "var(--shadow-lifted)",
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 6px)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
       },
     },
   },
