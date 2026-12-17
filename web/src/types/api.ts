@@ -77,6 +77,8 @@ export interface ActiveRun {
   code?: number | null;
   /** Lượt đã xong và bị lỗi (chỉ server có /api/runs?recent=1 mới gửi). */
   error?: boolean;
+  /** Model của lượt chạy, chỉ có khi server gửi. */
+  model?: string;
 }
 
 /** Phần dùng tới của GET /api/usage: chi phí Kiro qua 9router hôm nay (null nếu không đọc được DB 9router). */
