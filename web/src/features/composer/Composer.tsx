@@ -188,7 +188,7 @@ export function Composer() {
   return (
     <div className="shrink-0 bg-ph-surface-base px-4 pb-4 pt-2">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
-        <div className="relative rounded-2xl border border-ph-border-strong bg-ph-surface-base shadow-sm transition-shadow focus-within:border-ph-border-focus focus-within:ring-2 focus-within:ring-ph-border-focus/15">
+        <div className="relative rounded-lg border border-ph-border-strong bg-ph-surface-base shadow-crm-card transition-shadow focus-within:border-ph-border-focus focus-within:ring-2 focus-within:ring-ph-border-focus/15">
           {run.running && (
             <div className="flex items-center gap-2 border-b px-4 py-2 text-caption2 text-ph-text-secondary" data-testid="progress">
               <Loader2 className="size-3.5 shrink-0 animate-spin text-ph-text-brand" />
@@ -202,7 +202,7 @@ export function Composer() {
           {ac && (
             <div
               ref={acRef}
-              className="absolute bottom-full left-0 z-30 mb-2 max-h-72 w-full overflow-y-auto rounded-xl border bg-popover p-1 shadow-lg"
+              className="absolute bottom-full left-0 z-30 mb-2 max-h-72 w-full overflow-y-auto rounded-lg border bg-popover p-1 shadow-crm-lifted"
               onMouseDown={(e) => e.preventDefault()}
             >
               <div className="px-2 py-1 text-caption text-ph-text-secondary">
@@ -250,7 +250,7 @@ export function Composer() {
             rows={2}
             placeholder={picked ? `Nhờ AI làm gì đó trong thư mục ${basename(cwd)}…` : "Chọn thư mục dự án rồi gõ yêu cầu…"}
             aria-label="Nhập yêu cầu"
-            className="max-h-[45vh] min-h-[72px] resize-none rounded-2xl border-0 px-4 pt-3 text-body1 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="max-h-[45vh] min-h-[72px] resize-none rounded-lg border-0 px-4 pt-3 text-body1 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             onChange={(e) => {
               setText(e.target.value);
               void acUpdate(e.target.value, e.target.selectionStart);
@@ -269,7 +269,7 @@ export function Composer() {
                   <Square className="fill-current" />
                 </Button>
               )}
-              <Button onClick={send} disabled={!text.trim()} title="⌘/Ctrl+Enter" className="h-9">
+              <Button variant="dark" onClick={send} disabled={!text.trim()} title="⌘/Ctrl+Enter" className="h-9">
                 <Send /> {run.running ? "Gửi thêm" : "Gửi"}
               </Button>
             </span>

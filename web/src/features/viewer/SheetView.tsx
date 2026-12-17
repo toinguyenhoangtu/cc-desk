@@ -47,7 +47,7 @@ export function SheetView({
     const name = state.wb.SheetNames[idx];
     return name ? DOMPurify.sanitize(state.x.utils.sheet_to_html(state.wb.Sheets[name])) : "";
   }, [state, idx]);
-  if (error) return <div className="m-4 rounded-xl bg-ph-status-danger-subtle px-3 py-2 text-caption2 text-ph-status-danger-text">{error}</div>;
+  if (error) return <div className="m-4 rounded-lg bg-ph-status-danger-subtle px-3 py-2 text-caption2 text-ph-status-danger-text">{error}</div>;
   if (!state)
     return (
       <div className="flex items-center gap-2 p-4 text-body2 text-ph-text-secondary">

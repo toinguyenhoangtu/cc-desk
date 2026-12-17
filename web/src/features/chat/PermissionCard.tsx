@@ -91,8 +91,8 @@ export function PermissionCard({ item }: { item: PermItem }) {
       data-state={item.state}
       onKeyDown={onKeyDown}
       className={cn(
-        "ml-10 rounded-2xl border bg-ph-surface-base",
-        pending ? "border-ph-status-warning-border p-4 shadow-md ring-4 ring-ph-status-warning-border/15" : "px-4 py-2.5 opacity-90",
+        "ml-10 rounded-lg border bg-ph-surface-base",
+        pending ? "border-ph-status-warning-border p-4 shadow-crm-lifted ring-4 ring-ph-status-warning-border/15" : "px-4 py-2.5 opacity-90",
       )}
     >
       <div className="flex items-start gap-3">

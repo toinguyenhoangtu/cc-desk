@@ -22,7 +22,7 @@ export function MessageList({
         if (m.role === "user")
           return (
             <div key={i} className="flex justify-end">
-              <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ph-action-secondary px-4 py-2.5 text-body1 text-foreground">
+              <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-ph-action-secondary px-4 py-2.5 text-body1 text-foreground">
                 {m.text}
               </div>
             </div>

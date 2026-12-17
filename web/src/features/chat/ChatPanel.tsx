@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { AlertTriangle, Check, FolderOpen, Info, Loader2, X } from "lucide-react";
+import { StatusChip } from "@/components/crm";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,7 +30,7 @@ function RunItem({ item, cwd }: { item: Item; cwd: string }) {
     case "user":
       return (
         <div className="flex flex-col items-end gap-1">
-          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ph-action-secondary px-4 py-2.5 text-body1 text-foreground">
+          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-ph-action-secondary px-4 py-2.5 text-body1 text-foreground">
             {item.text}
           </div>
           {item.queue && <span className="text-caption text-ph-text-secondary">{item.queue}</span>}
@@ -44,7 +45,7 @@ function RunItem({ item, cwd }: { item: Item; cwd: string }) {
       );
     case "thinking":
       return (
-        <details className="ml-10 rounded-xl bg-ph-surface-sunken px-3 py-2 text-body2 text-ph-text-secondary">
+        <details className="ml-10 rounded-lg border bg-ph-surface-sunken px-3 py-2 text-body2 text-ph-text-secondary">
           <summary className="cursor-pointer select-none">{item.done ? "∴ Đã suy nghĩ (bấm để xem)" : "∴ Đang suy nghĩ…"}</summary>
           <div className="mt-2 whitespace-pre-wrap">{item.text}</div>
         </details>
@@ -76,7 +77,7 @@ function RunItem({ item, cwd }: { item: Item; cwd: string }) {
       return (
         <div
           className={cn(
-            "flex items-start gap-2 rounded-xl px-3 py-2 text-body2",
+            "flex items-start gap-2 rounded-lg px-3 py-2 text-body2",
             item.level === "info" && "bg-ph-surface-sunken text-ph-text-secondary",
             item.level === "warn" && "bg-ph-status-warning-subtle text-foreground",
             item.level === "err" && "bg-ph-status-danger-subtle text-ph-status-danger-text",
@@ -160,6 +161,9 @@ export function ChatPanel() {
           >
             <FolderOpen className="size-3.5" /> <span className="max-w-48 truncate">{basename(current.cwd)}</span>
           </Button>
+          {run.running && (
+            <StatusChip status={pendingPermissions(run).length ? "ask" : "run"} className="shrink-0" />
+          )}
           {loading && <Loader2 className="size-4 animate-spin text-ph-text-tertiary" />}
         </div>
       )}

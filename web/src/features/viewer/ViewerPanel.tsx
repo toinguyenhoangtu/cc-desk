@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SegmentedTabs } from "@/components/crm";
 import { getJSON, postJSON } from "@/lib/api";
 import { basename, cn, ext, relTime } from "@/lib/utils";
 import { useApp, type ViewerTab } from "@/store/app";
@@ -142,7 +142,7 @@ export function ViewerPanel() {
   };
   return (
     <aside
-      className="fixed inset-y-0 right-0 top-14 z-40 flex w-[min(100%,560px)] shrink-0 flex-col border-l bg-ph-surface-base shadow-xl lg:static lg:z-auto lg:w-[36%] lg:min-w-[340px] lg:max-w-[640px] lg:shadow-none"
+      className="fixed inset-y-0 right-0 top-14 z-40 flex w-[min(100%,560px)] shrink-0 flex-col border-l bg-ph-surface-base shadow-crm-lifted lg:static lg:z-auto lg:m-3 lg:ml-0 lg:w-[36%] lg:min-w-[340px] lg:max-w-[640px] lg:overflow-hidden lg:rounded-lg lg:border lg:shadow-crm-card"
       data-testid="viewer"
     >
       <div className="flex shrink-0 items-center gap-1 px-4 pb-1 pt-3">
@@ -185,16 +185,14 @@ export function ViewerPanel() {
         </Button>
       </form>
       <div className="shrink-0 border-b px-4 pb-2">
-        <Tabs value={viewer.tab} onValueChange={(t) => setViewer({ tab: t as ViewerTab })}>
-          <TabsList className="w-full">
-            <TabsTrigger value="tree" className="flex-1">
-              Thư mục
-            </TabsTrigger>
-            <TabsTrigger value="touched" className="flex-1">
-              File AI đã sửa{viewer.touched.length ? ` (${viewer.touched.length})` : ""}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <SegmentedTabs
+          value={viewer.tab}
+          onValueChange={(t) => setViewer({ tab: t as ViewerTab })}
+          items={[
+            { value: "tree", label: "Thư mục" },
+            { value: "touched", label: `File AI đã sửa${viewer.touched.length ? ` (${viewer.touched.length})` : ""}` },
+          ]}
+        />
       </div>
       <ScrollArea className={cn("min-h-0", viewer.file ? "h-[35%] shrink-0 border-b" : "flex-1")}>
         <div className="flex flex-col p-2" data-testid={`viewer-list-${viewer.tab}`}>

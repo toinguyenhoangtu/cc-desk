@@ -20,7 +20,7 @@ function StepBadge({ n, done }: { n: number; done?: boolean }) {
 }
 function Step({ n, icon, title, children }: { n: number; icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border bg-ph-surface-base p-5">
+    <section className="flex flex-col gap-3 rounded-lg border bg-ph-surface-base p-5">
       <div className="flex items-center gap-3">
         <StepBadge n={n} />
         <h2 className="flex items-center gap-2 text-label1 font-semibold text-foreground">
@@ -34,7 +34,7 @@ function Step({ n, icon, title, children }: { n: number; icon: React.ReactNode; 
 }
 function Warn({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-ph-status-warning-border/40 bg-ph-status-warning-subtle px-4 py-3 text-body2 text-foreground">
+    <div className="flex items-start gap-2 rounded-lg border border-ph-status-warning-border/40 bg-ph-status-warning-subtle px-4 py-3 text-body2 text-foreground">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-ph-status-warning-text" />
       <div>{children}</div>
     </div>
@@ -72,7 +72,7 @@ export function OnboardingGuide() {
       )}
       <section
         className={cn(
-          "flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center",
+          "flex flex-col gap-4 rounded-lg border p-5 sm:flex-row sm:items-center",
           picked ? "bg-ph-surface-base" : "border-ph-border-focus/30 bg-ph-surface-subtle",
         )}
       >

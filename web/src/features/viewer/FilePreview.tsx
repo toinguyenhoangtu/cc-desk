@@ -89,13 +89,13 @@ export function FilePreview({ path, reloadKey, onGone }: { path: string; reloadK
     );
   else if (status.s === "gone")
     body = (
-      <div className="m-4 whitespace-pre-wrap break-all rounded-xl bg-ph-status-warning-subtle px-3 py-2 text-caption2 text-foreground">
+      <div className="m-4 whitespace-pre-wrap break-all rounded-lg bg-ph-status-warning-subtle px-3 py-2 text-caption2 text-foreground">
         File không còn tồn tại (đã bị xoá hoặc đổi tên):{"\n"}
         {path}
       </div>
     );
   else if (status.s === "error")
-    body = <div className="m-4 rounded-xl bg-ph-status-danger-subtle px-3 py-2 text-caption2 text-ph-status-danger-text">{status.msg}</div>;
+    body = <div className="m-4 rounded-lg bg-ph-status-danger-subtle px-3 py-2 text-caption2 text-ph-status-danger-text">{status.msg}</div>;
   else if (srcMode) body = <pre className="whitespace-pre-wrap break-words p-4 font-mono text-caption2">{text.slice(0, MAX_CODE)}</pre>;
   else
     switch (kind) {
