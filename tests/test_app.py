@@ -276,6 +276,24 @@ class CCDeskTest(unittest.TestCase):
             for f in files:
                 f.unlink()
 
+    def test_rename_session(self):
+        self.assertEqual(self.req("/api/sessions/rename", {"id": "22222222-bbbb", "title": "  Redis  cache\n"})[1],
+                         {"id": "22222222-bbbb", "title": "Redis cache"})
+        try:
+            by = {s["id"]: s for s in self.req("/api/sessions")[1]}
+            self.assertEqual(by["22222222-bbbb"]["title"], "Redis cache")
+            self.assertEqual(by["11111111-aaaa"]["title"], "Thiết kế hệ thống deploy")
+            self.assertEqual(self.req("/api/session?id=22222222-bbbb")[1]["title"], "Redis cache")
+            self.assertEqual(self.req("/api/sessions/rename", {"id": "khong-co-phien", "title": "x"})[0], 500)
+            self.assertEqual(self.req("/api/sessions/rename", {"id": "../etc", "title": "x"})[0], 500)
+            # lịch sử của Claude Code không bị sửa
+            raw = (self.home / ".claude" / "projects" / "-tmp-proj" / "22222222-bbbb.jsonl").read_text("utf-8")
+            self.assertNotIn("Redis cache", raw)
+        finally:
+            self.req("/api/sessions/rename", {"id": "22222222-bbbb", "title": ""})  # tên rỗng = về tiêu đề gốc
+        by = {s["id"]: s for s in self.req("/api/sessions")[1]}
+        self.assertEqual(by["22222222-bbbb"]["title"], "Phiên khác về redis")
+
     def test_context_tokens(self):
         hist = self.home / ".claude" / "projects" / "-tmp-proj" / "88888888-hhhh.jsonl"
         hist.write_text("\n".join(json.dumps(x) for x in [
@@ -1171,6 +1189,8 @@ elif kind == "danger":  # nhân viên thử lệnh nguy hiểm: CC Desk phải t
 elif kind == "write":  # nhân viên sửa file trong cwd (dùng cho worktree)
     open(os.path.join(os.getcwd(), "new.txt"), "w").write("from worker\n")
     result("đã tạo new.txt")
+elif kind == "fail":
+    result("hỏng giữa chừng", err=True)
 elif kind == "credit":
     out({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed_warning", "isUsingOverage": True,
          "unifiedWindows": {"five_hour": {"utilization": 0.97, "resetsAt": int(time.time()) + 3600}}}})
@@ -1322,6 +1342,23 @@ class RunTelegramMcpTest(unittest.TestCase):
         self.assertEqual(self.req(f"/api/run/attach?rid={rid}", token=False)[0], 401)
         self.assertEqual(self.sent(0), [])  # telegram_mode off: không gửi gì
         self.assertEqual((self.runs()[-1]["compact_window"], self.runs()[-1]["compact_pct"]), ("200000", ""))  # phiên trưởng nhóm: compact ở 200k
+
+    def test_recent_runs_report_error(self):
+        ok = self.stream("/api/run", {"prompt": "hi", "cwd": str(self.tmp / "proj")})[0]["run_id"]
+        self.assertNotIn(ok, [j["run_id"] for j in self.req("/api/runs")[1]])  # mặc định chỉ lượt chưa xong
+        recent = {j["run_id"]: j for j in self.req("/api/runs?recent=1")[1]}
+        self.assertFalse(recent[ok]["running"])
+        self.assertFalse(recent[ok]["error"])
+        bad = self.stream("/api/run", {"prompt": "fail", "cwd": str(self.tmp / "proj")})[0]["run_id"]
+        self.assertTrue({j["run_id"]: j for j in self.req("/api/runs?recent=1")[1]}[bad]["error"])
+        evs = self.stream("/api/run", {"prompt": "slow", "cwd": str(self.tmp / "proj")}, stop_after=lambda e: len(e) >= 3)
+        rid = evs[0]["run_id"]
+        self.assertFalse({j["run_id"]: j for j in self.req("/api/runs")[1]}[rid]["error"])  # đang chạy: chưa phải lỗi
+        self.req("/api/stop", {"run_id": rid})
+        end = time.time() + 10
+        while time.time() < end and rid in [j["run_id"] for j in self.req("/api/runs")[1]]:
+            time.sleep(0.05)
+        self.assertFalse({j["run_id"]: j for j in self.req("/api/runs?recent=1")[1]}[rid]["error"])  # dừng tay không tính lỗi
 
     def test_web_answer_and_busy_session(self):
         self.write_cfg(telegram_mode="on")

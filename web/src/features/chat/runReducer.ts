@@ -49,6 +49,8 @@ export interface RunState {
   pendingWrites: Record<string, string>;
   touched: string[];
   acked: string[];
+  /** Lượt này hỏng (result báo lỗi, claude thoát lỗi, không gửi được lên server). Dừng tay không tính. */
+  failed: boolean;
 }
 
 interface ContentBlock {
@@ -121,7 +123,7 @@ export function initialRunState(): RunState {
   return {
     items: [], seq: 0, running: false, runId: null, sessionId: null, model: "", from: 0, exited: false,
     next: null, status: "", activity: "", t0: 0, outTok: 0, msgTok: 0, est: 0, blocks: {},
-    pendingWrites: {}, touched: [], acked: [],
+    pendingWrites: {}, touched: [], acked: [], failed: false,
   };
 }
 
@@ -339,7 +341,7 @@ function onServer(s0: RunState, ev: ServerEvent): RunState {
         `${ev.is_error ? "Lỗi" : "Xong"} · ${((ev.duration_ms || 0) / 1000).toFixed(1)}s · ${ev.num_turns || 0} lượt` +
         (ev.usage?.output_tokens ? ` · ↓ ${fmtTok(ev.usage.output_tokens)} tokens` : "") +
         (ev.total_cost_usd ? ` · $${ev.total_cost_usd.toFixed(3)}` : "");
-      s = { ...s, status };
+      s = { ...s, status, failed: !!ev.is_error };
       if (ev.is_error && ev.result) s = note(s, "err", ev.result);
       if (ev.permission_denials?.length)
         s = note(s, "warn",
@@ -354,6 +356,7 @@ function onServer(s0: RunState, ev: ServerEvent): RunState {
     case "exit":
       s = { ...s, exited: true };
       if (ev.code === 143 || ev.code === -15) return note(s, "warn", "Đã dừng.");
+      if (ev.code !== 0 && ev.code != null && !s.status) s = { ...s, failed: true }; // thoát lỗi mà không có result
       if (ev.code !== 0 && ev.code != null && ev.stderr) return note(s, "err", ev.stderr);
       return s;
   }
@@ -365,11 +368,11 @@ function onLocal(s: RunState, a: LocalAction): RunState {
     case "local/begin":
       return {
         ...s, running: true, t0: a.now, outTok: 0, msgTok: 0, est: 0, blocks: {}, acked: [], status: "",
-        activity: "Đang khởi động claude…", from: 0, exited: false, next: null,
+        activity: "Đang khởi động claude…", from: 0, exited: false, next: null, failed: false,
         sessionId: a.sessionId, runId: a.runId ?? null,
       };
     case "local/next":
-      return { ...finalizeLive(s), runId: s.next, from: 0, exited: false, next: null };
+      return { ...finalizeLive(s), runId: s.next, from: 0, exited: false, next: null, failed: false };
     case "local/end": {
       let r = patchAll(s, (it) => it.kind === "permission" && it.state === "pending", doneWith("lượt chạy đã kết thúc"));
       r = patchAll(r, (it) => it.kind === "user" && !!it.injId && !it.ok, (it) => ({ ...it, queue: "⚠ claude chưa nhận tin này, gửi lại nếu cần" }) as Item);
@@ -384,7 +387,7 @@ function onLocal(s: RunState, a: LocalAction): RunState {
         ? { kind: "user", text: a.text, mine: true, queue: "⏳ đã xếp hàng · claude nhận sau bước đang chạy" }
         : { kind: "user", text: a.text });
     case "local/note":
-      return note(s, a.level, a.text);
+      return note(a.level === "err" && s.running ? { ...s, failed: true } : s, a.level, a.text);
     case "local/raw":
       return note({ ...s, from: s.from + 1 }, "info", a.text);
     case "local/ask":

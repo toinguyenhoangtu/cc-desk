@@ -62,6 +62,15 @@
 
   --ph-color-overlay-backdrop: 0 0 0;
   --ph-color-overlay-scrim: 0 0 0;
+  /* Avatar dự án ở sidebar (chữ trắng). Lấy từ màu chính các theme của paymenthub-checkout-web:
+     1 default action-primary · 2 status-success-solid · 3 theme ICT action-primary · 4 theme LAB/VAC action-primary
+     5 status-info-solid · 6 text-secondary */
+  --ph-color-avatar-1: 18 80 220;
+  --ph-color-avatar-2: 31 173 108;
+  --ph-color-avatar-3: 235 110 9;
+  --ph-color-avatar-4: 0 80 179;
+  --ph-color-avatar-5: 16 128 249;
+  --ph-color-avatar-6: 64 70 78;
 
   --font-family: "Inter", system-ui, sans-serif;
   --radius: 0.75rem;

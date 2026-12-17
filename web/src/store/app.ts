@@ -12,7 +12,7 @@ export const DEFAULT_PREFS: Prefs = { mode: "acceptEdits", model: "" };
 const PREFS_KEY = "ccdesk.v2.prefs";
 const SHOW_BG_KEY = "ccdesk.v2.showBg";
 
-function readJSON<T>(key: string, fallback: T): T {
+export function readJSON<T>(key: string, fallback: T): T {
   try {
     const v = localStorage.getItem(key);
     return v == null ? fallback : (JSON.parse(v) as T);
@@ -20,7 +20,7 @@ function readJSON<T>(key: string, fallback: T): T {
     return fallback;
   }
 }
-function writeJSON(key: string, v: unknown) {
+export function writeJSON(key: string, v: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(v));
   } catch {

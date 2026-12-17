@@ -1,5 +1,5 @@
 /* global document -- dùng trong page.evaluate / waitForFunction (chạy trong trình duyệt) */
-// Chụp màn hình giao diện React (trạng thái trống, phiên đang chạy có thẻ quyền, trình xem file) ở 1280 và 800 px.
+// Chụp màn hình giao diện React (trạng thái trống, phiên đang chạy có thẻ quyền, trình xem file, sidebar nhiều dự án) ở 1280 và 800 px.
 //   SHOTS_URL (mặc định http://127.0.0.1:8790/)  server thử: CCDESK_PORT=8790 CCDESK_NO_WARMUP=1 ccdesk --no-open
 //   SHOTS_OUT thư mục lưu ảnh (bắt buộc)
 // /api/run và /api/run/attach bị chặn trong trình duyệt và trả stream giả lập: không gọi model, không tạo phiên.
@@ -71,6 +71,62 @@ const shoot = async (name) => {
   await page.waitForTimeout(300);
   log(name);
 };
+// Sidebar với nhiều dự án: /api/sessions, /api/runs, /api/usage giả lập (1 phiên đang chạy, 1 chờ quyền, 1 lỗi).
+async function shootSidebar() {
+  const now = Date.now() / 1000;
+  const H = "/Users/demo/Desktop/workspace";
+  const S = (id, cwd, title, agoMin) => ({ id, cwd: `${H}/${cwd}`, title, mtime: now - agoMin * 60, size: 1000 });
+  const sessions = [
+    S("aaaaaaaa-0001", "cc-desk", "Thiết kế lại sidebar: nhóm theo dự án, trạng thái lượt chạy", 2),
+    S("aaaaaaaa-0002", "paymenthub-checkout-web", "Sửa lỗi QR code không hiện trên màn thanh toán", 6),
+    S("aaaaaaaa-0003", "cc-desk", "Thêm footer chi phí AI hôm nay", 45),
+    S("aaaaaaaa-0004", "rsa-ecom-web", "Review MR NTSALES-6551 trước khi merge vào ci", 80),
+    S("aaaaaaaa-0005", "paymenthub-checkout-web", "Viết test cho usePaymentSession", 200),
+    S("aaaaaaaa-0006", "cc-desk", "Giải thích kiến trúc app.py và luồng /api/run", 60 * 26),
+    S("aaaaaaaa-0007", "workspace-web", "Cập nhật template MR feature/fixbug/release", 60 * 30),
+    S("aaaaaaaa-0008", "rsa-ecom-web", "Trace log prod đơn 8074… bị huỷ GHN", 60 * 50),
+    S("aaaaaaaa-0009", "cc-desk", "Đổi tên chip 9router thành AI sẵn sàng", 60 * 72),
+    S("aaaaaaaa-0010", "ghi-chu-ca-nhan", "Tóm tắt cuộc họp sprint planning tuần này", 60 * 24 * 9),
+    S("aaaaaaaa-0011", "paymenthub-checkout-web", "Port bảng màu tenant sang tokens.css", 60 * 24 * 3),
+    S("aaaaaaaa-0012", "cc-desk", "Phiên Kiro tự động", 60 * 5),
+  ];
+  sessions[11].kind = "worker";
+  const runs = [
+    { run_id: "r1", session_id: "aaaaaaaa-0001", cwd: sessions[0].cwd, source: "web", running: true, events: 9, asks: [], started: now - 90 },
+    {
+      run_id: "r2", session_id: "aaaaaaaa-0002", cwd: sessions[1].cwd, source: "web", running: true, events: 4, started: now - 300,
+      asks: [{ request_id: "p1", request: { subtype: "can_use_tool", tool_name: "Bash", input: { command: "npm test" } } }],
+    },
+    { run_id: "r3", session_id: "aaaaaaaa-0004", cwd: sessions[3].cwd, source: "web", running: false, events: 20, asks: [], started: now - 900, ended: now - 800, code: 1, error: true },
+  ];
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => pageErrors.push(e.message));
+  await p.route("**/api/sessions", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(sessions) }));
+  await p.route("**/api/runs**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(runs) }));
+  await p.route("**/api/usage", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ kiro: { cost: 37.42, requests: 812, prompt_tokens: 41200000, limit: 50 } }) }),
+  );
+  await p.goto(URL, { waitUntil: "domcontentloaded" });
+  await p.locator('[data-status="ask"]').first().waitFor({ timeout: 15000 });
+  await p.locator('[data-status="run"]').first().waitFor();
+  await p.locator('[data-status="error"]').first().waitFor();
+  await p.getByTestId("ai-cost").waitFor();
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: path.join(OUT, "sidebar-1280.png") });
+  await p.locator('[data-session-id="aaaaaaaa-0003"]').hover();
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: path.join(OUT, "sidebar-hover-1280.png") });
+  await p.mouse.move(900, 400);
+  await p.setViewportSize({ width: 800, height: 900 });
+  await p.waitForTimeout(300);
+  await p.getByRole("button", { name: "Lịch sử phiên" }).click();
+  await p.getByRole("dialog", { name: "Lịch sử phiên" }).waitFor();
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: path.join(OUT, "sidebar-800.png") });
+  await ctx.close();
+  log("sidebar");
+}
 let ok = false;
 try {
   await page.goto(URL, { waitUntil: "domcontentloaded" });
@@ -108,6 +164,7 @@ try {
   await page.getByTestId("viewer-list-touched").locator('[data-entry="notes.md"]').click();
   await page.getByTestId("file-body").waitFor({ timeout: 10000 });
   await shoot("viewer");
+  await shootSidebar();
   if (pageErrors.length) throw new Error(`lỗi JS trong trang: ${pageErrors.join(" | ")}`);
   ok = true;
   console.log(`SHOTS: PASS ${OUT}`);

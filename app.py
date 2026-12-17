@@ -631,15 +631,39 @@ def is_test_cwd(cwd):
     return bool(cwd) and (cwd in ("/tmp", "/private/tmp") or bool(_E2E_CWD.search(cwd)))
 
 
+# Tên phiên do anh đặt lại trong UI. Lưu riêng phía CC Desk, không ghi vào lịch sử của Claude Code (~/.claude/projects).
+SESSION_TITLES = Path.home() / ".ccdesk" / "session-titles.json"
+def session_titles():
+    try:
+        d = json.loads(SESSION_TITLES.read_text("utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+def with_title(m, titles=None):
+    t = (session_titles() if titles is None else titles).get(m.get("id"))
+    return {**m, "title": t} if t else m
+def rename_session(sid, title):
+    """Đặt tên hiển thị cho phiên; tên rỗng = bỏ tên đã đặt, quay lại tiêu đề gốc."""
+    session_paths(sid)  # id hợp lệ + phiên có thật
+    title = re.sub(r"\s+", " ", str(title or "")).strip()[:140]
+    d = session_titles()
+    if title:
+        d[sid] = title
+    else:
+        d.pop(sid, None)
+    SESSION_TITLES.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(SESSION_TITLES, d, ensure_ascii=False)
+    return {"id": sid, "title": title}
 def list_sessions():
     files = sorted(session_files(), key=lambda f: f.stat().st_mtime, reverse=True)[:400]
-    out = []
+    out, titles = [], session_titles()
     for f in files:
         try:
             m = session_meta(f)
         except OSError:
             continue
         if m:
+            m = with_title(m, titles)
             kind = ("eval" if m["cwd"].startswith(EVAL_RUNS) else "worker" if m["id"] in WORKER_SESSIONS
                     else "test" if is_test_cwd(m["cwd"]) else "")
             out.append({**m, "kind": kind} if kind else m)  # UI ẩn phiên eval / nhân viên Kiro / kiểm thử mặc định
@@ -686,7 +710,7 @@ def session_detail(sid):
                             if fp in touched:
                                 touched.remove(fp)
                             touched.insert(0, fp)
-    meta = session_meta(f) or {}
+    meta = with_title(session_meta(f) or {"id": sid})
     limit = 500
     return {"id": sid, "cwd": cwd, "title": meta.get("title", sid), "messages": msgs[-limit:],
             "truncated": len(msgs) > limit, "touched": [p for p in touched if os.path.exists(p)], "context_tokens": ctx}
@@ -862,7 +886,7 @@ def search_sessions(q, limit=60):
         except OSError:
             continue
         if meta:
-            out.append({**meta, "snippet": snip, "hits": hits})
+            out.append({**with_title(meta), "snippet": snip, "hits": hits})
             if len(out) >= limit:
                 break
     return out
@@ -1948,6 +1972,7 @@ class Job:
         self.tg_sent = set()  # mã đã gửi Telegram
         self.quota_low = False
         self.interrupted = False
+        self.stopped = False  # anh bấm Dừng: kết thúc không phải lỗi
         self.next_rid = ""
         self.role, self.verify_cmd, self.verify, self.verifying = "", "", None, False
         self.auto_denied = []  # [{tool, summary, reason}] câu xin quyền bị luật tự từ chối
@@ -1987,7 +2012,14 @@ class Job:
         asks = [{"request_id": k, "code": self.ask_codes.get(k, ""), "request": v} for k, v in (io.get("asks") or {}).items()]
         return {"run_id": self.rid, "session_id": self.session_id, "cwd": self.cwd, "source": self.source,
                 "running": not self.done, "started": self.started, "ended": self.ended, "events": len(self.events),
-                "asks": asks, "next_run_id": self.next_rid, "code": self.code}
+                "asks": asks, "next_run_id": self.next_rid, "code": self.code, "error": self.failed()}
+    def failed(self):
+        """Lượt đã xong và hỏng: result báo lỗi, hoặc claude thoát mà không có result. Dừng tay / tự ngắt đổi tài khoản không tính."""
+        if not self.done or self.stopped or self.interrupted:
+            return False
+        if self.result:
+            return bool(self.result.get("is_error"))
+        return self.code != 0
 
 
 def prune_jobs():
@@ -4070,8 +4102,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"defs": list(PIPES.defs().values()), "runs": PIPES.list(int(q.get("limit") or 30))})
             if u.path == "/api/pipelines/run":
                 return self._json(PIPES.public(PIPES.find(q.get("id")), full=True))
-            if u.path == "/api/runs":
-                return self._json([j.public() for j in JOBS.values() if not j.done])
+            if u.path == "/api/runs":  # recent=1: kèm lượt vừa xong (giữ JOB_KEEP giây) để UI biết phiên nào vừa lỗi
+                return self._json([j.public() for j in list(JOBS.values()) if not j.done or q.get("recent") == "1"])
             if u.path == "/api/telegram":
                 return self._json(tg_status())
             if u.path == "/api/sessions":
@@ -4144,6 +4176,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/stop":
                 p = RUNS.get(b.get("run_id", ""))
                 if p:
+                    if b.get("run_id") in JOBS:
+                        JOBS[b["run_id"]].stopped = True
                     p.terminate()
                 return self._json({"ok": bool(p)})
             if path == "/api/heartbeat":
@@ -4219,6 +4253,8 @@ class Handler(BaseHTTPRequestHandler):
                                                     b.get("message", ""), b.get("rules")))
             if path == "/api/sessions/delete":
                 return self._json(delete_sessions(b.get("ids") or []))
+            if path == "/api/sessions/rename":
+                return self._json(rename_session(b.get("id", ""), b.get("title", "")))
             if path == "/api/sessions/restore":
                 return self._json(restore_sessions(b.get("moved")))
             if path == "/api/sessions/merge":

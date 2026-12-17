@@ -149,6 +149,14 @@ describe("runReducer", () => {
     expect(s.sessionId).toBe("s9");
   });
 
+  it("failed: result lỗi, thoát lỗi không có result, lỗi gửi; dừng tay và lượt mới thì không", () => {
+    expect(run([begin, { type: "result", is_error: true, result: "x" }]).failed).toBe(true);
+    expect(run([begin, { type: "result" }, { type: "exit", code: 1 }]).failed).toBe(false);
+    expect(run([begin, { type: "exit", code: 1 }]).failed).toBe(true);
+    expect(run([begin, { type: "exit", code: 143 }]).failed).toBe(false);
+    expect(run([begin, { type: "local/note", level: "err", text: "Lỗi: mất mạng" }]).failed).toBe(true);
+    expect(run([begin, { type: "result", is_error: true }, begin]).failed).toBe(false);
+  });
   it("ccd_continue sets next and local/next switches run id", () => {
     let s = run([begin, { type: "run", run_id: "r1" }, { type: "ccd_continue", run_id: "r2", account: "b" }, { type: "exit", code: 0 }]);
     expect(s.next).toBe("r2");

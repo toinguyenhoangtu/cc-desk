@@ -99,6 +99,9 @@ export function ChatPanel() {
   const loading = useApp((s) => s.loadingSession);
   const guideOpen = useApp((s) => s.guideOpen);
   const setViewer = useApp((s) => s.setViewer);
+  // tên đặt lại ở sidebar có ngay trong danh sách phiên (không đổi current để không ngắt lượt đang theo dõi)
+  const listTitle = useApp((s) => s.sessions.find((x) => x.id === s.current.sessionId)?.title);
+  const title = cleanTitle(listTitle || current.title);
   const run = useRun();
   const showGuide = guideOpen || (!current.sessionId && messages.length === 0 && run.items.length === 0);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -145,8 +148,8 @@ export function ChatPanel() {
     <main className="flex min-w-0 flex-1 flex-col bg-ph-surface-base">
       {(current.sessionId || current.cwd) && !showGuide && (
         <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-ph-surface-base px-4">
-          <span className="truncate text-label1 font-semibold text-foreground" title={cleanTitle(current.title) || undefined}>
-            {cleanTitle(current.title) || "Phiên mới"}
+          <span className="truncate text-label1 font-semibold text-foreground" title={title || undefined}>
+            {title || "Phiên mới"}
           </span>
           <Button
             variant="ghost"

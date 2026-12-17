@@ -19,6 +19,7 @@ const PH = [
   "status-danger-solid", "status-danger-border", "status-danger-text", "status-danger-subtle",
   "status-info-solid", "status-info-border", "status-info-text", "status-info-subtle", "status-on-solid",
   "overlay-backdrop", "overlay-scrim",
+  "avatar-1", "avatar-2", "avatar-3", "avatar-4", "avatar-5", "avatar-6",
 ];
 
 export default {

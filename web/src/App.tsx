@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ChatPanel } from "@/features/chat/ChatPanel";
 import { FolderPickerDialog } from "@/features/onboarding/FolderPickerDialog";
 import { SessionSidebar } from "@/features/sessions/SessionSidebar";
+import { startRunPolling } from "@/features/sessions/runStatus";
 import { ViewerPanel } from "@/features/viewer/ViewerPanel";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
@@ -83,6 +84,8 @@ export default function App() {
     loadSessions().catch((e: Error) => toast.error(e.message));
     loadAgentModels().catch((e: Error) => toast.error(e.message));
   }, [loadSessions, loadAgentModels]);
+  // trạng thái lượt chạy cho sidebar (kể cả lượt ở tab khác / Telegram / Hermes)
+  useEffect(() => startRunPolling(), []);
   // mở rộng cửa sổ thành màn desktop: ngăn kéo không còn cần
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP);

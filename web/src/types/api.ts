@@ -72,6 +72,16 @@ export interface ActiveRun {
   events: number;
   asks: { request_id: string; code?: string; request: PermRequest }[];
   next_run_id?: string | null;
+  started?: number; // giây
+  ended?: number | null;
+  code?: number | null;
+  /** Lượt đã xong và bị lỗi (chỉ server có /api/runs?recent=1 mới gửi). */
+  error?: boolean;
+}
+
+/** Phần dùng tới của GET /api/usage: chi phí Kiro qua 9router hôm nay (null nếu không đọc được DB 9router). */
+export interface UsageInfo {
+  kiro: { cost: number; requests: number; prompt_tokens: number; limit?: number | null } | null;
 }
 
 export interface PermSuggestion {

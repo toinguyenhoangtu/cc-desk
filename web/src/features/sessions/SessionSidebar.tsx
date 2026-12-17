@@ -1,80 +1,136 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Bot, FolderOpen, Plus, Search } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronRight, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getJSON } from "@/lib/api";
-import { KIND_LABEL, basename, cleanTitle, cn, dayGroup, relTime } from "@/lib/utils";
-import { useApp } from "@/store/app";
+import { cn } from "@/lib/utils";
+import { readJSON, useApp, writeJSON } from "@/store/app";
 import type { SessionSummary } from "@/types/api";
+import { groupByProject, projectName, recentProjects, type ProjectGroup, type SessionStatus } from "./projects";
+import { useSessionStatuses } from "./runStatus";
+import { ProjectAvatar, SessionRow, StatusDot } from "./SessionRow";
+import { renameSession, trashSession } from "./sessionActions";
+import { SidebarFooter } from "./SidebarFooter";
 
-function Highlight({ text, q }: { text: string; q: string }) {
-  const i = q ? text.toLowerCase().indexOf(q) : -1;
-  if (i < 0) return <>{text}</>;
+const GROUPS_KEY = "ccdesk.v2.projectGroups"; // cwd → true (mở) / false (thu) do anh bấm
+const OPEN_BY_DEFAULT = 5; // 5 dự án dùng gần nhất mở sẵn, còn lại thu gọn
+const ROWS_PER_GROUP = 5;
+const STATUS_RANK: SessionStatus[] = ["ask", "run", "error"];
+
+const label = "px-3 pb-1 pt-3 text-caption font-semibold uppercase tracking-wide text-ph-text-secondary";
+
+/** Bắt đầu phiên mới ở một thư mục, không qua hộp chọn thư mục. */
+function startIn(cwd: string) {
+  useApp.getState().newSession(cwd);
+  requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[aria-label="Nhập yêu cầu"]')?.focus());
+}
+
+function RecentProjects({ cwds }: { cwds: string[] }) {
+  if (!cwds.length) return null;
   return (
-    <>
-      {text.slice(0, i)}
-      <mark className="rounded bg-ph-status-warning-subtle px-0.5 text-foreground">{text.slice(i, i + q.length)}</mark>
-      {text.slice(i + q.length)}
-    </>
+    <div className="px-3 pb-1" data-testid="recent-projects">
+      <div className="pb-1.5 text-caption font-semibold uppercase tracking-wide text-ph-text-secondary">Dự án gần đây</div>
+      <div className="grid grid-cols-2 gap-1.5">
+        {cwds.map((cwd) => (
+          <button
+            key={cwd}
+            type="button"
+            data-project-chip={cwd}
+            aria-label={`Phiên mới trong ${projectName(cwd)}`}
+            title={`Phiên mới trong ${cwd}`}
+            onClick={() => startIn(cwd)}
+            className="flex min-w-0 items-center gap-1.5 rounded-full border bg-ph-surface-base py-0.5 pl-0.5 pr-2.5 text-caption2 font-medium text-foreground transition-colors hover:border-ph-border-strong hover:bg-ph-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ProjectAvatar cwd={cwd} small />
+            <span className="truncate">{projectName(cwd)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
-function SessionRow({ s, q, active, onOpen }: { s: SessionSummary; q: string; active: boolean; onOpen: () => void }) {
-  const title = cleanTitle(s.title) || s.id;
+interface GroupProps {
+  g: ProjectGroup;
+  open: boolean;
+  onToggle: () => void;
+  statuses: Record<string, SessionStatus>;
+  currentId: string | null;
+  row: (s: SessionSummary) => ReactNode;
+}
+
+function ProjectGroupView({ g, open, onToggle, statuses, currentId, row }: GroupProps) {
+  const [all, setAll] = useState(false);
+  const name = projectName(g.cwd);
+  const groupStatus = STATUS_RANK.find((st) => g.items.some((s) => statuses[s.id] === st));
+  // thu gọn: vẫn hiện phiên đang mở và phiên đang chạy / chờ quyền
+  const shown = open
+    ? all
+      ? g.items
+      : g.items.slice(0, ROWS_PER_GROUP)
+    : g.items.filter((s) => s.id === currentId || statuses[s.id] === "run" || statuses[s.id] === "ask");
+  const more = open ? g.items.length - ROWS_PER_GROUP : 0;
+  const listId = `proj-${encodeURIComponent(g.cwd || "none")}`;
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      title={title}
-      data-session-id={s.id}
-      data-cwd={s.cwd}
-      aria-current={active || undefined}
-      className={cn(
-        "flex w-full flex-col gap-0.5 rounded-lg border-l-[3px] border-transparent px-3 py-2.5 text-left transition-colors hover:bg-ph-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        active && "border-ph-action-primary bg-accent hover:bg-accent",
-      )}
-    >
-      <span className={cn("truncate text-body2 font-medium", active ? "text-ph-text-brand" : "text-foreground")}>{title}</span>
-      {s.snippet && (
-        <span className="line-clamp-2 text-caption2 text-ph-text-secondary">
-          <Highlight text={s.snippet} q={q} />
-        </span>
-      )}
-      <span className="flex min-w-0 items-center gap-1.5 text-caption2 text-ph-text-secondary">
-        <FolderOpen className="size-3.5 shrink-0 text-ph-text-tertiary" />
-        <span className="truncate" title={s.cwd}>
-          {basename(s.cwd) || "—"}
-        </span>
-        {s.kind && (
-          <Badge variant="warning" className="shrink-0">
-            {KIND_LABEL[s.kind] ?? s.kind}
-          </Badge>
+    <div className="flex flex-col" data-project={g.cwd}>
+      <div className="group/proj flex items-center gap-0.5 rounded-lg pr-1 hover:bg-ph-surface-sunken">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={onToggle}
+          title={g.cwd || "Phiên không ghi thư mục"}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1.5 pl-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronRight
+            className={cn("size-4 shrink-0 text-ph-text-tertiary transition-transform", open && "rotate-90")}
+            aria-hidden
+          />
+          <ProjectAvatar cwd={g.cwd} />
+          <span className="truncate text-label2 font-semibold text-foreground">{name}</span>
+          {!open && groupStatus && <StatusDot status={groupStatus} />}
+          <span className="ml-auto shrink-0 pl-1 text-caption2 text-ph-text-secondary" aria-label={`${g.items.length} phiên`}>
+            {g.items.length}
+          </span>
+        </button>
+        {g.cwd && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0 text-ph-text-secondary hover:bg-ph-surface-base hover:text-ph-text-brand"
+                aria-label={`Phiên mới trong ${name}`}
+                onClick={() => startIn(g.cwd)}
+              >
+                <Plus />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">Phiên mới trong {g.cwd}</TooltipContent>
+          </Tooltip>
         )}
-        <span className="shrink-0 text-ph-text-tertiary" aria-hidden>
-          ·
-        </span>
-        <span className="shrink-0">
-          {s.hits ? `${s.hits} chỗ · ` : ""}
-          {relTime(s.mtime * 1000)}
-        </span>
-      </span>
-    </button>
+      </div>
+      {shown.length > 0 && (
+        <div id={listId} className="ml-[1.375rem] flex flex-col gap-0.5 border-l border-ph-border-default py-0.5 pl-1.5">
+          {shown.map((s) => row(s))}
+          {more > 0 && (
+            <button
+              type="button"
+              onClick={() => setAll(!all)}
+              className="rounded-md px-2 py-1 text-left text-caption2 font-medium text-ph-text-link hover:bg-ph-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {all ? "Thu gọn" : `Xem thêm ${more} phiên`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
-/** Giữ thứ tự (mới nhất trước), cắt thành nhóm theo ngày. */
-function groupByDay(list: SessionSummary[]) {
-  const out: { label: string; items: SessionSummary[] }[] = [];
-  for (const s of list) {
-    const label = dayGroup(s.mtime * 1000);
-    if (out.at(-1)?.label === label) out.at(-1)!.items.push(s);
-    else out.push({ label, items: [s] });
-  }
-  return out;
-}
+
 export function SessionSidebar() {
   const sessions = useApp((s) => s.sessions);
   const loaded = useApp((s) => s.sessionsLoaded);
@@ -83,8 +139,11 @@ export function SessionSidebar() {
   const searchHits = useApp((s) => s.searchHits);
   const collapsed = useApp((s) => s.sidebarCollapsed);
   const drawer = useApp((s) => s.drawerOpen);
-  const { openSession, setShowBg, setSearchHits, setPickerOpen, setDrawerOpen } = useApp.getState();
+  const { openSession, setSearchHits, setPickerOpen, setDrawerOpen, setViewer } = useApp.getState();
+  const statuses = useSessionStatuses();
   const [filter, setFilter] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>(() => readJSON(GROUPS_KEY, {}));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const f = filter.trim().toLowerCase();
 
@@ -115,14 +174,45 @@ export function SessionSidebar() {
     return { list: list.map((s) => byId.get(s.id) || s), extra, hidden };
   }, [sessions, f, showBg, current.sessionId, searchHits]);
 
-  const open = (id: string) => openSession(id).catch((e: Error) => toast.error(e.message));
+  const groups = useMemo(() => (f ? [] : groupByProject(list)), [f, list]);
+  const recent = useMemo(() => recentProjects(sessions), [sessions]);
   const searching = f.length >= 2 && searchHits.q !== f;
 
-  const groups = useMemo(() => (f ? [] : groupByDay(list)), [f, list]);
+  const isOpen = (g: ProjectGroup, i: number) => openMap[g.cwd] ?? i < OPEN_BY_DEFAULT;
+  const toggle = (g: ProjectGroup, i: number) => {
+    const next = { ...openMap, [g.cwd]: !isOpen(g, i) };
+    setOpenMap(next);
+    writeJSON(GROUPS_KEY, next);
+  };
+
+  const open = (id: string) => openSession(id).catch((e: Error) => toast.error(e.message));
   const row = (s: SessionSummary, key = s.id) => (
-    <SessionRow key={key} s={s} q={f} active={s.id === current.sessionId} onOpen={() => open(s.id)} />
+    <SessionRow
+      key={key}
+      s={s}
+      q={f}
+      search={!!f}
+      active={s.id === current.sessionId}
+      status={statuses[s.id]}
+      editing={editing === s.id}
+      onOpen={() => open(s.id)}
+      onStartRename={() => setEditing(s.id)}
+      onRename={(t) => {
+        setEditing(null);
+        if (t !== null) void renameSession(s, t);
+      }}
+      onOpenFolder={() => {
+        setViewer({ open: true, dir: s.cwd, tab: "tree", file: null });
+        setDrawerOpen(false);
+      }}
+      onDelete={() => {
+        const st = statuses[s.id];
+        if (st === "run" || st === "ask") toast.warning("Phiên đang chạy, đợi chạy xong rồi xoá");
+        else void trashSession(s);
+      }}
+    />
   );
-  const groupLabel = "px-3 pb-1 pt-3 text-caption font-semibold uppercase tracking-wide text-ph-text-secondary";
+
   return (
     <aside
       className={cn(
@@ -154,20 +244,35 @@ export function SessionSidebar() {
           />
         </div>
       </div>
-      <div className="px-4 pb-1 text-label2 font-semibold text-ph-text-secondary">{f ? "Kết quả tìm" : "Lịch sử"}</div>
+      {!f && <RecentProjects cwds={recent} />}
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-0.5 px-2 pb-3">
-          {f
-            ? list.map((s) => row(s))
-            : groups.map((g) => (
-                <div key={g.label} className="flex flex-col gap-0.5">
-                  <div className={groupLabel}>{g.label}</div>
-                  {g.items.map((s) => row(s))}
-                </div>
-              ))}
+          {f ? (
+            <>
+              <div className={label}>Kết quả tìm</div>
+              {list.map((s) => row(s))}
+            </>
+          ) : (
+            groups.length > 0 && (
+              <>
+                <div className={label}>Phiên theo dự án</div>
+                {groups.map((g, i) => (
+                  <ProjectGroupView
+                    key={g.cwd}
+                    g={g}
+                    open={isOpen(g, i)}
+                    onToggle={() => toggle(g, i)}
+                    statuses={statuses}
+                    currentId={current.sessionId}
+                    row={row}
+                  />
+                ))}
+              </>
+            )
+          )}
           {extra.length > 0 && (
             <>
-              <div className={groupLabel}>Khớp trong nội dung</div>
+              <div className={label}>Khớp trong nội dung</div>
               {extra.map((s) => row(s, `h-${s.id}`))}
             </>
           )}
@@ -184,26 +289,7 @@ export function SessionSidebar() {
           )}
         </div>
       </ScrollArea>
-      {(hidden > 0 || showBg) && (
-        <div className="border-t p-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start text-ph-text-secondary"
-                onClick={() => setShowBg(!showBg)}
-              >
-                <Bot />
-                {showBg ? "Ẩn phiên tự động" : `Hiện ${hidden} phiên tự động`}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              Phiên do bộ đánh giá (eval), nhân viên Kiro hoặc script kiểm thử E2E tạo ra
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      )}
+      <SidebarFooter hidden={hidden} />
     </aside>
   );
 }
