@@ -2530,6 +2530,67 @@ def usage_report(days=1):
     return rep
 
 
+def stats_report(days=14):
+    """Số liệu theo ngày cho trang Tổng quan (chỉ đọc): Kiro từ 9router, lượt chạy từ .usage-log.jsonl, quyền đã duyệt từ approvals.json."""
+    days = max(1, min(60, int(days or 14)))
+    since = day_start(days)
+    t = time.localtime(since)
+    buckets = {}
+    for i in range(days):
+        d = time.strftime("%Y-%m-%d", time.localtime(time.mktime((t.tm_year, t.tm_mon, t.tm_mday + i, 12, 0, 0, 0, 0, -1))))
+        buckets[d] = {"date": d, "kiro_cost": 0, "kiro_requests": 0, "kiro_prompt_tokens": 0, "runs": 0}
+    models, router = [], None
+    db = router_db()
+    if db.is_file():
+        iso = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(since))
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=3)
+            try:
+                per_day = con.execute(
+                    "select date(timestamp,'localtime'), count(*), sum(promptTokens), sum(cost) from usageHistory "
+                    "where provider='kiro' and timestamp >= ? group by 1", (iso,)).fetchall()
+                top = con.execute(
+                    "select model, count(*), sum(cost) from usageHistory where provider='kiro' and timestamp >= ? "
+                    "group by 1 order by 2 desc, 3 desc limit 5", (iso,)).fetchall()
+            finally:
+                con.close()
+            for d, n, pin, cost in per_day:
+                if d in buckets:
+                    buckets[d].update(kiro_cost=round(cost or 0, 2), kiro_requests=n, kiro_prompt_tokens=pin or 0)
+            models = [{"model": m or "?", "requests": n, "cost": round(c or 0, 2)} for m, n, c in top]
+            router = {"kiro_cost": round(sum(b["kiro_cost"] for b in buckets.values()), 2),
+                      "kiro_requests": sum(b["kiro_requests"] for b in buckets.values())}
+        except sqlite3.Error:
+            router = None
+    try:
+        with open(USAGE_LOG, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    at = float(json.loads(line).get("at") or 0)
+                except (ValueError, TypeError, AttributeError):
+                    continue
+                if at >= since:
+                    d = time.strftime("%Y-%m-%d", time.localtime(at))
+                    if d in buckets:
+                        buckets[d]["runs"] += 1
+    except OSError:
+        pass
+    allow = deny = 0
+    top_keys = []
+    try:
+        ap = json.loads(extras.APPROVE_FILE.read_text("utf-8"))
+    except (OSError, ValueError):
+        ap = {}
+    for k, v in (ap.items() if isinstance(ap, dict) else []):
+        if not isinstance(v, dict):
+            continue
+        a, dn = int(v.get("allow") or 0), int(v.get("deny") or 0)
+        allow += a
+        deny += dn
+        top_keys.append({"key": k, "allow": a, "deny": dn})
+    top_keys.sort(key=lambda r: -(r["allow"] + r["deny"]))
+    return {"days": list(buckets.values()), "models": models, "router": router,
+            "approvals": {"allow": allow, "deny": deny, "top": top_keys[:5]}}
 KIRO_TODAY = {"at": 0, "v": None}
 
 
@@ -4120,6 +4181,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(get_usage(q.get("refresh") == "1"))
             if u.path == "/api/usage-log":
                 return self._json(usage_report(int(q.get("days") or 1)))
+            if u.path == "/api/stats":
+                return self._json(stats_report(int(q.get("days") or 14) if str(q.get("days") or "14").isdigit() else 14))
             if u.path == "/api/search":
                 return self._json(search_sessions(q.get("q", "")))
             if u.path == "/api/ls":

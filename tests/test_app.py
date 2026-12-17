@@ -1360,6 +1360,57 @@ class RunTelegramMcpTest(unittest.TestCase):
             time.sleep(0.05)
         self.assertFalse({j["run_id"]: j for j in self.req("/api/runs?recent=1")[1]}[rid]["error"])  # dừng tay không tính lỗi
 
+    def test_stats_report(self):
+        import sqlite3
+        db = self.tmp / ".9router" / "db" / "data.sqlite"
+        db.parent.mkdir(parents=True, exist_ok=True)
+        db.unlink(missing_ok=True)
+        self.assertEqual(self.req("/api/stats", token=False)[0], 401)
+        _, empty, _ = self.req("/api/stats?days=3")  # chưa có DB 9router: router null, vẫn đủ ngày, toàn số 0
+        self.assertIsNone(empty["router"])
+        self.assertEqual(empty["models"], [])
+        self.assertEqual(len(empty["days"]), 3)
+        self.assertTrue(all(d["kiro_cost"] == 0 and d["kiro_requests"] == 0 for d in empty["days"]))
+        noon = time.mktime(time.localtime(time.time())[:3] + (12, 0, 0, 0, 0, -1))  # 12:00 giờ máy hôm nay
+        iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(t))
+        day = lambda t: time.strftime("%Y-%m-%d", time.localtime(t))
+        con = sqlite3.connect(db)
+        con.execute("CREATE TABLE usageHistory (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, provider TEXT, model TEXT, "
+                    "connectionId TEXT, apiKey TEXT, endpoint TEXT, promptTokens INTEGER DEFAULT 0, completionTokens INTEGER DEFAULT 0, "
+                    "cost REAL DEFAULT 0, status TEXT, tokens TEXT, meta TEXT)")
+        rows = [(iso(noon), "kiro", "sonnet", 100, 2.5), (iso(noon + 60), "kiro", "sonnet", 200, 1.0), (iso(noon + 120), "kiro", "opus", 50, 4.0),
+                (iso(noon - 86400), "kiro", "sonnet", 10, 0.5), (iso(noon), "openai", "gpt", 999, 77.0),
+                ("2000-01-01T00:00:00.000Z", "kiro", "opus", 1, 99.0)]
+        con.executemany("INSERT INTO usageHistory (timestamp, provider, model, promptTokens, cost) VALUES (?,?,?,?,?)", rows)
+        con.commit()
+        con.close()
+        (self.tmp / ".usage-log.jsonl").write_text("\n".join(json.dumps({"at": at}) for at in (noon, noon + 5, noon - 86400, 946684800))
+                                                    + "\nkhông phải json\n", "utf-8")
+        ap = self.tmp / ".ccdesk" / "approvals.json"
+        ap.parent.mkdir(parents=True, exist_ok=True)
+        ap.write_text(json.dumps({"Bash(git status)": {"allow": 5, "deny": 1}, "Write": {"allow": 2, "deny": 0}}), "utf-8")
+        try:
+            st, rep, _ = self.req("/api/stats?days=3")
+            self.assertEqual(st, 200)
+            by = {d["date"]: d for d in rep["days"]}
+            self.assertEqual(len(rep["days"]), 3)
+            self.assertEqual(rep["days"][-1]["date"], day(noon))
+            today, yest = by[day(noon)], by[day(noon - 86400)]
+            self.assertEqual((today["kiro_cost"], today["kiro_requests"], today["kiro_prompt_tokens"], today["runs"]), (7.5, 3, 350, 2))
+            self.assertEqual((yest["kiro_cost"], yest["kiro_requests"], yest["kiro_prompt_tokens"], yest["runs"]), (0.5, 1, 10, 1))
+            self.assertEqual(rep["days"][0], {"date": day(noon - 2 * 86400), "kiro_cost": 0, "kiro_requests": 0, "kiro_prompt_tokens": 0, "runs": 0})  # ngày không có dữ liệu: số 0
+            self.assertEqual(rep["models"], [{"model": "sonnet", "requests": 3, "cost": 4.0}, {"model": "opus", "requests": 1, "cost": 4.0}])
+            self.assertEqual(rep["router"], {"kiro_cost": 8.0, "kiro_requests": 4})
+            self.assertEqual(rep["approvals"], {"allow": 7, "deny": 1, "top": [
+                {"key": "Bash(git status)", "allow": 5, "deny": 1}, {"key": "Write", "allow": 2, "deny": 0}]})
+            self.assertEqual(len(self.req("/api/stats")[1]["days"]), 14)
+            self.assertEqual(len(self.req("/api/stats?days=999")[1]["days"]), 60)
+            self.assertEqual(len(self.req("/api/stats?days=abc")[1]["days"]), 14)
+        finally:
+            db.unlink(missing_ok=True)
+            ap.unlink(missing_ok=True)
+            (self.tmp / ".usage-log.jsonl").unlink(missing_ok=True)
+
     def test_web_answer_and_busy_session(self):
         self.write_cfg(telegram_mode="on")
         evs = []

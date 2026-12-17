@@ -84,6 +84,22 @@ export interface UsageInfo {
   kiro: { cost: number; requests: number; prompt_tokens: number; limit?: number | null } | null;
 }
 
+/** GET /api/stats: số liệu theo ngày (ngày theo giờ máy chủ, cũ → mới, hôm nay là phần tử cuối). */
+export interface StatsDay {
+  date: string; // YYYY-MM-DD
+  kiro_cost: number;
+  kiro_requests: number;
+  kiro_prompt_tokens: number;
+  runs: number;
+}
+export interface StatsInfo {
+  days: StatsDay[];
+  models: { model: string; requests: number; cost: number }[];
+  approvals: { allow: number; deny: number; top: { key: string; allow: number; deny: number }[] };
+  /** null khi không đọc được DB 9router */
+  router: { kiro_cost: number; kiro_requests: number } | null;
+}
+
 export interface PermSuggestion {
   type: string;
   rules?: { toolName: string; ruleContent?: string }[];
