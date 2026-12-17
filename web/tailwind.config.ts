@@ -1,0 +1,88 @@
+import type { Config } from "tailwindcss";
+import animate from "tailwindcss-animate";
+import typography from "@tailwindcss/typography";
+import plugin from "tailwindcss/plugin";
+
+// Màu theo token paymenthub: rgb(var(--ph-color-x) / <alpha-value>)
+const c = (name: string) => `rgb(var(--ph-color-${name}) / <alpha-value>)`;
+
+const PH = [
+  "action-primary", "action-primary-hover", "action-primary-pressed", "action-primary-background-start",
+  "action-primary-background-end", "action-primary-disabled", "action-on-primary", "action-secondary",
+  "action-secondary-hover", "action-secondary-pressed", "action-on-secondary", "action-text", "action-text-hover",
+  "action-text-disabled", "text-primary", "text-secondary", "text-tertiary", "text-disabled", "text-inverse",
+  "text-brand", "text-link", "text-link-hover", "surface-page", "surface-base", "surface-raised", "surface-input",
+  "surface-dialog", "surface-dropdown", "surface-sunken", "surface-subtle", "surface-disabled", "surface-inverse",
+  "border-default", "border-subtle", "border-divider", "border-strong", "border-disabled", "border-focus",
+  "status-success-solid", "status-success-border", "status-success-text", "status-success-subtle",
+  "status-warning-solid", "status-warning-border", "status-warning-text", "status-warning-subtle",
+  "status-danger-solid", "status-danger-border", "status-danger-text", "status-danger-subtle",
+  "status-info-solid", "status-info-border", "status-info-text", "status-info-subtle", "status-on-solid",
+  "overlay-backdrop", "overlay-scrim",
+];
+
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  theme: {
+    container: { center: true, padding: "1rem" },
+    extend: {
+      colors: {
+        ...Object.fromEntries(PH.map((n) => [`ph-${n}`, c(n)])),
+        background: c("surface-page"),
+        foreground: c("text-primary"),
+        card: { DEFAULT: c("surface-base"), foreground: c("text-primary") },
+        popover: { DEFAULT: c("surface-dropdown"), foreground: c("text-primary") },
+        primary: { DEFAULT: c("action-primary"), foreground: c("action-on-primary") },
+        secondary: { DEFAULT: c("action-secondary"), foreground: c("action-on-secondary") },
+        muted: { DEFAULT: c("surface-sunken"), foreground: c("text-tertiary") },
+        accent: { DEFAULT: c("surface-subtle"), foreground: c("text-brand") },
+        destructive: { DEFAULT: c("status-danger-solid"), foreground: c("status-on-solid") },
+        border: c("border-default"),
+        input: c("border-default"),
+        ring: c("border-focus"),
+      },
+      fontFamily: { sans: ["var(--font-family)"] },
+      fontSize: {
+        title1: ["2.25rem", { lineHeight: "3.25rem" }],
+        title2: ["1.75rem", { lineHeight: "2.5rem" }],
+        title3: ["1.5rem", { lineHeight: "2.25rem" }],
+        heading1: ["1.5rem", { lineHeight: "2.25rem", letterSpacing: "0.01em" }],
+        heading2: ["1.25rem", { lineHeight: "1.75rem", letterSpacing: "0.005em" }],
+        heading3: ["1.125rem", { lineHeight: "1.5rem", letterSpacing: "0.0025em" }],
+        body1: ["1rem", { lineHeight: "1.5rem" }],
+        body2: ["0.875rem", { lineHeight: "1.25rem" }],
+        label1: ["1rem", { lineHeight: "1.5rem", letterSpacing: "0.005em" }],
+        label2: ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "0.01em" }],
+        caption: ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.02em" }],
+        caption2: ["0.8125rem", { lineHeight: "1.125rem", letterSpacing: "0.02em" }],
+      },
+      boxShadow: {
+        xs: "var(--shadow-xs)",
+        sm: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
+        xl: "var(--shadow-xl)",
+        "2xl": "var(--shadow-2xl)",
+        "3xl": "var(--shadow-3xl)",
+      },
+      borderRadius: {
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 4px)",
+        sm: "calc(var(--radius) - 6px)",
+      },
+    },
+  },
+  plugins: [
+    animate,
+    typography,
+    plugin(({ addComponents }) => {
+      addComponents({
+        ".bgi-ph-action-primary": {
+          backgroundColor: "rgb(var(--ph-color-action-primary))",
+          backgroundImage:
+            "linear-gradient(315deg, rgb(var(--ph-color-action-primary-background-start)) 0%, rgb(var(--ph-color-action-primary-background-end)) 100%)",
+        },
+      });
+    }),
+  ],
+} satisfies Config;

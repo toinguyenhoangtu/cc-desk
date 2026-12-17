@@ -1,0 +1,134 @@
+import { create } from "zustand";
+import { CFG, getJSON } from "@/lib/api";
+import type { AgentModels, SessionDetail, SessionMessage, SessionSummary } from "@/types/api";
+
+export type PermMode = "acceptEdits" | "default" | "plan" | "bypassPermissions";
+export interface Prefs {
+  mode: PermMode;
+  model: string;
+}
+export const DEFAULT_PREFS: Prefs = { mode: "acceptEdits", model: "" };
+
+const PREFS_KEY = "ccdesk.v2.prefs";
+const SHOW_BG_KEY = "ccdesk.v2.showBg";
+
+function readJSON<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(key);
+    return v == null ? fallback : (JSON.parse(v) as T);
+  } catch {
+    return fallback;
+  }
+}
+function writeJSON(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* localStorage bị chặn: bỏ qua, app vẫn chạy */
+  }
+}
+
+/** Chế độ quyền + model nhớ theo từng thư mục dự án. */
+export function getPrefs(cwd: string): Prefs {
+  const all = readJSON<Record<string, Partial<Prefs>>>(PREFS_KEY, {});
+  return { ...DEFAULT_PREFS, ...(all[cwd] || {}) };
+}
+export function savePrefs(cwd: string, p: Prefs) {
+  const all = readJSON<Record<string, Prefs>>(PREFS_KEY, {});
+  all[cwd] = p;
+  writeJSON(PREFS_KEY, all);
+}
+
+export type ViewerTab = "tree" | "touched";
+export interface ViewerState {
+  open: boolean;
+  dir: string;
+  file: string | null;
+  tab: ViewerTab;
+  touched: string[];
+}
+
+export interface Current {
+  sessionId: string | null;
+  cwd: string;
+  title: string;
+}
+
+interface AppState {
+  sessions: SessionSummary[];
+  sessionsLoaded: boolean;
+  searchHits: { q: string; hits: SessionSummary[] };
+  current: Current;
+  messages: SessionMessage[];
+  truncated: boolean;
+  loadingSession: boolean;
+  viewer: ViewerState;
+  agentModels: AgentModels | null;
+  guideOpen: boolean;
+  showBg: boolean;
+  pickerOpen: boolean;
+
+  loadSessions: () => Promise<void>;
+  setSearchHits: (q: string, hits: SessionSummary[]) => void;
+  openSession: (id: string) => Promise<void>;
+  newSession: (cwd: string) => void;
+  loadAgentModels: () => Promise<void>;
+  setGuideOpen: (v: boolean) => void;
+  setShowBg: (v: boolean) => void;
+  setPickerOpen: (v: boolean) => void;
+  setViewer: (v: Partial<ViewerState>) => void;
+}
+
+export const useApp = create<AppState>((set, get) => ({
+  sessions: [],
+  sessionsLoaded: false,
+  searchHits: { q: "", hits: [] },
+  current: { sessionId: null, cwd: CFG.home, title: "" },
+  messages: [],
+  truncated: false,
+  loadingSession: false,
+  viewer: { open: false, dir: CFG.home, file: null, tab: "tree", touched: [] },
+  agentModels: null,
+  guideOpen: false,
+  showBg: readJSON<boolean>(SHOW_BG_KEY, false),
+  pickerOpen: false,
+
+  loadSessions: async () => {
+    const sessions = await getJSON<SessionSummary[]>("/api/sessions");
+    set({ sessions, sessionsLoaded: true });
+  },
+  setSearchHits: (q, hits) => set({ searchHits: { q, hits } }),
+  openSession: async (id) => {
+    set({ loadingSession: true });
+    try {
+      const d = await getJSON<SessionDetail>(`/api/session?id=${encodeURIComponent(id)}`);
+      set({
+        current: { sessionId: d.id, cwd: d.cwd || get().current.cwd, title: d.title },
+        messages: d.messages,
+        truncated: d.truncated,
+        guideOpen: false,
+        viewer: { ...get().viewer, dir: d.cwd || get().viewer.dir, file: null, touched: d.touched },
+      });
+    } finally {
+      set({ loadingSession: false });
+    }
+  },
+  newSession: (cwd) =>
+    set({
+      current: { sessionId: null, cwd, title: "" },
+      messages: [],
+      truncated: false,
+      viewer: { ...get().viewer, dir: cwd, file: null, touched: [] },
+    }),
+  loadAgentModels: async () => {
+    const agentModels = await getJSON<AgentModels>("/api/agent-models");
+    set({ agentModels });
+  },
+  setGuideOpen: (guideOpen) => set({ guideOpen }),
+  setShowBg: (showBg) => {
+    writeJSON(SHOW_BG_KEY, showBg);
+    set({ showBg });
+  },
+  setPickerOpen: (pickerOpen) => set({ pickerOpen }),
+  setViewer: (v) => set({ viewer: { ...get().viewer, ...v } }),
+}));

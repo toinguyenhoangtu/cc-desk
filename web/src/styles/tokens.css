@@ -1,0 +1,76 @@
+/* Design tokens lấy từ paymenthub-checkout-web [data-ph-theme="default"] (RGB triplets, dùng qua rgb(var(--x) / alpha)). */
+:root {
+  --ph-color-action-primary: 18 80 220;
+  --ph-color-action-primary-hover: 14 64 175;
+  --ph-color-action-primary-pressed: 11 52 142;
+  --ph-color-action-primary-background-start: 18 80 220;
+  --ph-color-action-primary-background-end: 57 113 243;
+  --ph-color-action-primary-disabled: 245 246 248;
+  --ph-color-action-on-primary: 255 255 255;
+  --ph-color-action-secondary: 231 238 254;
+  --ph-color-action-secondary-hover: 207 220 252;
+  --ph-color-action-secondary-pressed: 171 196 252;
+  --ph-color-action-on-secondary: 18 80 220;
+  --ph-color-action-text: 18 80 220;
+  --ph-color-action-text-hover: 14 64 175;
+  --ph-color-action-text-disabled: 184 189 199;
+
+  --ph-color-text-primary: 27 30 34;
+  --ph-color-text-secondary: 64 70 78;
+  --ph-color-text-tertiary: 122 130 143;
+  --ph-color-text-disabled: 93 100 111;
+  --ph-color-text-inverse: 255 255 255;
+  --ph-color-text-brand: 18 80 220;
+  --ph-color-text-link: 16 128 249;
+  --ph-color-text-link-hover: 5 90 184;
+
+  --ph-color-surface-page: 237 240 243;
+  --ph-color-surface-base: 255 255 255;
+  --ph-color-surface-raised: 255 255 255;
+  --ph-color-surface-input: 255 255 255;
+  --ph-color-surface-dialog: 255 255 255;
+  --ph-color-surface-dropdown: 255 255 255;
+  --ph-color-surface-sunken: 245 246 248;
+  --ph-color-surface-subtle: 240 247 254;
+  --ph-color-surface-disabled: 228 232 237;
+  --ph-color-surface-inverse: 27 30 34;
+
+  --ph-color-border-default: 228 232 237;
+  --ph-color-border-subtle: 228 232 237;
+  --ph-color-border-divider: 214 216 220;
+  --ph-color-border-strong: 214 216 220;
+  --ph-color-border-disabled: 214 216 220;
+  --ph-color-border-focus: 18 80 220;
+
+  --ph-color-status-success-solid: 31 173 108;
+  --ph-color-status-success-border: 31 173 108;
+  --ph-color-status-success-text: 31 173 108;
+  --ph-color-status-success-subtle: 233 251 242;
+  --ph-color-status-warning-solid: 247 144 9;
+  --ph-color-status-warning-border: 247 144 9;
+  --ph-color-status-warning-text: 247 144 9;
+  --ph-color-status-warning-subtle: 254 244 230;
+  --ph-color-status-danger-solid: 245 36 39;
+  --ph-color-status-danger-border: 245 36 39;
+  --ph-color-status-danger-text: 245 36 39;
+  --ph-color-status-danger-subtle: 253 231 232;
+  --ph-color-status-info-solid: 16 128 249;
+  --ph-color-status-info-border: 16 128 249;
+  --ph-color-status-info-text: 16 128 249;
+  --ph-color-status-info-subtle: 240 247 254;
+  --ph-color-status-on-solid: 255 255 255;
+
+  --ph-color-overlay-backdrop: 0 0 0;
+  --ph-color-overlay-scrim: 0 0 0;
+
+  --font-family: "Inter", system-ui, sans-serif;
+  --radius: 0.75rem;
+
+  --shadow-xs: 0px 0px 8px -2px rgba(0, 39, 102, 0.1), 0px 0px 4px -2px rgba(0, 39, 102, 0.06);
+  --shadow-sm: 0 0 16px -4px rgba(0, 39, 102, 0.08), 0 0 6px -2px rgba(0, 39, 102, 0.03);
+  --shadow-md: 0 0 24px -4px rgba(0, 39, 102, 0.08), 0 0 8px -4px rgba(0, 39, 102, 0.03);
+  --shadow-lg: 0 0 48px -12px rgba(0, 39, 102, 0.18);
+  --shadow-xl: 0 0 64px -12px rgba(0, 39, 102, 0.14);
+  --shadow-2xl: 0 0 16px rgba(2, 11, 39, 0.04);
+  --shadow-3xl: 0 -4px 16px rgba(2, 11, 39, 0.08);
+}
