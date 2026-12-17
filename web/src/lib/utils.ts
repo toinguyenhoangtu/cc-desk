@@ -17,6 +17,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Đuôi file viết thường, không có dấu chấm ("" nếu không có). */
+export const ext = (p: string) => {
+  const m = /\.([^./]+)$/.exec(p || "");
+  return m ? m[1].toLowerCase() : "";
+};
 export const basename = (p: string) => (p || "").split("/").filter(Boolean).pop() || p;
 
 export function relTime(ms: number): string {

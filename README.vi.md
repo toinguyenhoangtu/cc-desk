@@ -6,7 +6,8 @@ Giao diện web nhẹ cho Claude Code, chạy trên máy anh. Python stdlib, kh�
 cc-desk/
 ├── app.py               # server: lịch sử, chạy claude, viewer, điều phối AI
 ├── providers.py         # provider AI: gemini, openai-compatible (9router, OpenRouter, LM Studio…), elevenlabs
-├── index.html           # toàn bộ giao diện
+├── index.html           # giao diện cũ (không framework, mở ở /legacy)
+├── web/                 # giao diện mới React (Vite + TypeScript + Tailwind/shadcn), build ra web/dist
 ├── config.example.json  # cấu hình mẫu, copy thành config.json (hoặc dùng nút ⚙)
 ├── tests/test_app.py    # test tích hợp stdlib: python3 -m unittest discover -s tests -v
 └── docs/
@@ -31,6 +32,41 @@ python3 app.py          # tự mở http://myclaudecode.localhost:8765
   Gỡ: `sudo bash scripts/setup-https.sh --uninstall`. `http://myclaudecode/` tự chuyển sang https; `http://127.0.0.1:8765` vẫn dùng được.
   Lần đầu macOS có thể hỏi "cho Python nhận kết nối đến": bấm **Từ chối** cũng được, app chỉ phục vụ chính máy này.
 - Alias tiện dùng: `alias ccd="python3 ~/MyProjects/cc-desk/app.py"`.
+
+## Giao diện mới (React)
+Giao diện mới nằm trong `web/` (React 19, TypeScript, Vite, Tailwind với component kiểu shadcn, design token của paymenthub). Build một lần ra `web/dist`, `app.py` phục vụ ở `/`. Thư mục build không commit.
+
+Cần Node 20+ và npm.
+```bash
+cd web
+npm install
+npm run build      # tsc + vite build → web/dist
+cd .. && python3 app.py
+```
+- Chưa build thì `/` tự dùng giao diện cũ, `python3 app.py` chạy như trước.
+- `/legacy` luôn là giao diện cũ (`index.html`), còn đủ các tính năng giao diện mới chưa có (podcast/TTS, ghi âm họp, worker, tài khoản…).
+- `npm run dev` build lại `web/dist` mỗi khi sửa code (tải lại trang để thấy).
+- Kiểm tra: `npm run typecheck`, `npm run lint`, `npm test` (vitest), `npm run e2e` (chạy thật qua trình duyệt, xem dưới).
+
+### Chạy với 9router
+Cho lệnh `claude` trỏ vào 9router trước khi mở CC Desk. `app.py` chuyển nguyên các biến này cho mọi lượt chạy `claude`:
+```bash
+export ANTHROPIC_BASE_URL=http://localhost:20128
+export ANTHROPIC_AUTH_TOKEN=<key 9router của anh>
+export ANTHROPIC_MODEL=kr/claude-sonnet-5.5   # model mặc định, tuỳ chọn
+python3 app.py
+```
+Dùng script khởi động tự đặt các biến này (như `ccdesk`) cũng được. Thanh trên cùng hiện `9router ✓ <host>` khi router trả lời, hoặc `⚠ Chưa nối 9router` khi chưa có `ANTHROPIC_BASE_URL`.
+
+### Chọn model
+Ô chọn model dưới khung nhập lấy danh sách model 9router trả về ở `/v1/models` (qua `GET /api/agent-models`), chia nhóm Kiro (`kr/`), Cursor (`cu/`) và Khác. Id đã chọn được gửi nguyên văn thành `claude --model <id>`, nên 9router nhận đúng model đó. "Mặc định" không gửi model, khi đó dùng `ANTHROPIC_MODEL`. Không có 9router thì chỉ có alias của claude (`sonnet`, `opus`, `haiku`). Chế độ quyền và model được nhớ theo từng thư mục dự án.
+
+### Kiểm tra đầu-cuối
+```bash
+CCDESK_PORT=8777 CCDESK_NO_WARMUP=1 python3 app.py --no-open &   # kèm các biến 9router ở trên
+cd web && E2E_URL=http://127.0.0.1:8777/ E2E_DIR=$(mktemp -d /tmp/ccdesk-e2e.XXXX) E2E_MODEL=kr/claude-haiku-4.5 npm run e2e
+```
+Script dùng playwright-core điều khiển Google Chrome của máy: tạo phiên trong `E2E_DIR`, chọn "Hỏi mọi quyền" và `E2E_MODEL`, nhờ claude ghi `hello.md`, cho phép thẻ quyền bằng phím `1`, kiểm tra dòng trạng thái báo `Model: <E2E_MODEL>`, rồi mở file ở tab "File AI đã sửa". In `E2E: PASS` hoặc `E2E: FAIL …` và lưu ảnh `/tmp/ccdesk-e2e.png`. Mỗi lần chạy tốn ít token router và thêm 1 phiên vào `~/.claude/projects`.
 
 ## Tính năng
 

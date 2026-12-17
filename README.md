@@ -48,6 +48,41 @@ python3 app.py   # opens http://myclaudecode.localhost:8765
 
 Run it from a terminal where `claude` already works. CC Desk calls the same CLI, so it uses your existing login. Change the port with `CCDESK_PORT=9000`. Optional AI providers are configured with the ⚙ button. See [docs/CONFIG.md](docs/CONFIG.md).
 
+## New web UI (React)
+The new UI lives in `web/` (React 19, TypeScript, Vite, Tailwind with shadcn-style components, paymenthub design tokens). It is built once into `web/dist`, which `app.py` serves at `/`. The build output is not committed.
+
+Requirements: Node 20+ and npm.
+```bash
+cd web
+npm install
+npm run build      # tsc + vite build → web/dist
+cd .. && python3 app.py
+```
+- Without a build, `/` falls back to the legacy UI, so `python3 app.py` works as before.
+- `/legacy` always serves the legacy UI (`index.html`), which still has the features the new UI does not cover yet (podcast/TTS, meetings, workers, accounts…).
+- `npm run dev` rebuilds `web/dist` on every change (reload the browser page to see it).
+- Checks: `npm run typecheck`, `npm run lint`, `npm test` (vitest), and `npm run e2e` (real run through the browser, see below).
+
+### Run with 9router
+Point the `claude` CLI at 9router before starting CC Desk. `app.py` passes these variables to every `claude` run:
+```bash
+export ANTHROPIC_BASE_URL=http://localhost:20128
+export ANTHROPIC_AUTH_TOKEN=<your 9router key>
+export ANTHROPIC_MODEL=kr/claude-sonnet-5.5   # optional default model
+python3 app.py
+```
+A launcher script that sets these from your config (such as `ccdesk`) works the same way. The header shows `9router ✓ <host>` when the router answers, or `⚠ Chưa nối 9router` when `ANTHROPIC_BASE_URL` is not set.
+
+### Model selection
+The model picker under the prompt box lists the models that 9router returns from `/v1/models` (via `GET /api/agent-models`), grouped as Kiro (`kr/`), Cursor (`cu/`) and others. The chosen id is sent as-is to `claude --model <id>`, so 9router receives exactly that model. "Mặc định" sends no model, so `ANTHROPIC_MODEL` applies. Without 9router the picker offers claude's own aliases (`sonnet`, `opus`, `haiku`). Mode and model are remembered per project folder.
+
+### End-to-end check
+```bash
+CCDESK_PORT=8777 CCDESK_NO_WARMUP=1 python3 app.py --no-open &   # with the 9router variables above
+cd web && E2E_URL=http://127.0.0.1:8777/ E2E_DIR=$(mktemp -d /tmp/ccdesk-e2e.XXXX) E2E_MODEL=kr/claude-haiku-4.5 npm run e2e
+```
+The script drives system Google Chrome with playwright-core: it starts a session in `E2E_DIR`, picks "Hỏi mọi quyền" and `E2E_MODEL`, asks claude to write `hello.md`, allows the permission card with `1`, checks the status line reports `Model: <E2E_MODEL>`, and opens the file from "File AI đã sửa". It prints `E2E: PASS` or `E2E: FAIL …` and saves `/tmp/ccdesk-e2e.png`. It makes one real claude run (a few router tokens) and adds one session to `~/.claude/projects`.
+
 ## Architecture
 
 ```
@@ -56,7 +91,8 @@ pipeline.py   pipeline engine (steps, gates, retries, run state on disk)
 extras.py     today view, background watchers, quick tasks, weekly self-review
 evals.py      eval runner + grader          tracing.py   token/latency tracing
 sandbox.py    worker command policy         webpush.py   Web Push (VAPID)
-providers.py  TTS/STT/LLM providers         index.html   the whole UI (no framework)
+providers.py  TTS/STT/LLM providers         index.html   legacy UI (no framework, at /legacy)
+web/          new React UI (Vite + TypeScript + Tailwind/shadcn), built to web/dist
 ```
 
 More detail: [ARCHITECTURE](docs/ARCHITECTURE.md) · [PIPELINES](docs/PIPELINES.md) · [CONFIG](docs/CONFIG.md). These docs are in Vietnamese.

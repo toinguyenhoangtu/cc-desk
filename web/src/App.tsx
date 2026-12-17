@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { AlertTriangle, CheckCircle2, CircleHelp, FolderOpen, History, PanelRight } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleHelp, History, PanelRight } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ChatPanel } from "@/features/chat/ChatPanel";
 import { FolderPickerDialog } from "@/features/onboarding/FolderPickerDialog";
 import { SessionSidebar } from "@/features/sessions/SessionSidebar";
+import { ViewerPanel } from "@/features/viewer/ViewerPanel";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
 
@@ -70,22 +71,6 @@ function Header() {
   );
 }
 
-function ViewerSlot() {
-  const viewer = useApp((s) => s.viewer);
-  if (!viewer.open) return null;
-  return (
-    <aside className="flex w-[40%] max-w-[720px] shrink-0 flex-col border-l bg-ph-surface-base">
-      <div className="flex h-11 items-center gap-2 border-b px-4 text-label2 font-medium">
-        <FolderOpen className="size-4 text-ph-text-brand" />
-        <span className="truncate font-mono text-caption2" title={viewer.dir}>
-          {viewer.dir}
-        </span>
-      </div>
-      <div className="p-4 text-body2 text-ph-text-tertiary">Trình xem file đang được xây dựng.</div>
-    </aside>
-  );
-}
-
 export default function App() {
   const { loadSessions, loadAgentModels } = useApp.getState();
   useEffect(() => {
@@ -100,7 +85,7 @@ export default function App() {
         <div className="flex min-h-0 flex-1">
           <SessionSidebar />
           <ChatPanel />
-          <ViewerSlot />
+          <ViewerPanel />
         </div>
       </div>
       <FolderPickerDialog />

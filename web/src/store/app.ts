@@ -46,6 +46,8 @@ export interface ViewerState {
   file: string | null;
   tab: ViewerTab;
   touched: string[];
+  /** Tăng mỗi lần AI ghi/sửa file (touched[0] là file vừa sửa) → viewer tải lại file đang mở. */
+  touchSeq: number;
 }
 
 export interface Current {
@@ -94,7 +96,7 @@ export const useApp = create<AppState>((set, get) => ({
   messages: [],
   truncated: false,
   loadingSession: false,
-  viewer: { open: false, dir: CFG.home, file: null, tab: "tree", touched: [] },
+  viewer: { open: false, dir: CFG.home, file: null, tab: "tree", touched: [], touchSeq: 0 },
   agentModels: null,
   guideOpen: false,
   showBg: readJSON<boolean>(SHOW_BG_KEY, false),
@@ -149,6 +151,8 @@ export const useApp = create<AppState>((set, get) => ({
   setRunSession: (sessionId) => set({ current: { ...get().current, sessionId } }),
   addTouched: (paths) => {
     const v = get().viewer;
-    set({ viewer: { ...v, touched: [...paths, ...v.touched.filter((x) => !paths.includes(x))] } });
+    set({
+      viewer: { ...v, touched: [...paths, ...v.touched.filter((x) => !paths.includes(x))], touchSeq: v.touchSeq + 1 },
+    });
   },
 }));
