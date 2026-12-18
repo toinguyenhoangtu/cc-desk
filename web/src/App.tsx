@@ -46,6 +46,13 @@ export default function App() {
         e.preventDefault();
         focusSessionSearch();
       }
+      // ⌘B / Ctrl+B: sidebar mở đủ ⇄ rail (màn hẹp: mở/đóng ngăn kéo)
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        const st = useApp.getState();
+        if (window.matchMedia(DESKTOP).matches) st.toggleSidebar();
+        else st.setDrawerOpen(!st.drawerOpen);
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

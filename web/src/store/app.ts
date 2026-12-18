@@ -39,6 +39,12 @@ export function savePrefs(cwd: string, p: Prefs) {
   writeJSON(PREFS_KEY, all);
 }
 
+export type SidebarMode = "open" | "rail" | "hidden";
+const SIDEBAR_KEY = "ccdesk.v2.sidebar";
+const readSidebarMode = (): SidebarMode => {
+  const v = readJSON<string>(SIDEBAR_KEY, "open");
+  return v === "rail" || v === "hidden" ? v : "open";
+};
 export type ViewerTab = "tree" | "touched";
 export interface ViewerState {
   open: boolean;
@@ -69,8 +75,8 @@ interface AppState {
   guideOpen: boolean;
   showBg: boolean;
   pickerOpen: boolean;
-  /** Màn rộng (≥1024px): người dùng thu gọn cột lịch sử phiên. */
-  sidebarCollapsed: boolean;
+  /** Màn rộng (≥1024px): cột lịch sử phiên mở đủ / chỉ icon (rail) / ẩn hẳn; nhớ trong localStorage. */
+  sidebarMode: SidebarMode;
   /** Màn hẹp: lịch sử phiên mở dạng ngăn kéo đè lên nội dung. */
   drawerOpen: boolean;
   /** Chế độ quyền + model của thư mục đang mở (nhớ theo cwd trong localStorage). */
@@ -84,7 +90,9 @@ interface AppState {
   setGuideOpen: (v: boolean) => void;
   setShowBg: (v: boolean) => void;
   setPickerOpen: (v: boolean) => void;
-  setSidebarCollapsed: (v: boolean) => void;
+  setSidebarMode: (m: SidebarMode) => void;
+  /** ⌘/Ctrl+B: mở đủ ⇄ rail (đang ẩn thì mở đủ). */
+  toggleSidebar: () => void;
   setDrawerOpen: (v: boolean) => void;
   setViewer: (v: Partial<ViewerState>) => void;
   setPrefs: (p: Partial<Prefs>) => void;
@@ -107,7 +115,7 @@ export const useApp = create<AppState>((set, get) => ({
   guideOpen: false,
   showBg: readJSON<boolean>(SHOW_BG_KEY, false),
   pickerOpen: false,
-  sidebarCollapsed: false,
+  sidebarMode: readSidebarMode(),
   drawerOpen: false,
   prefs: getPrefs(CFG.home),
 
@@ -152,7 +160,11 @@ export const useApp = create<AppState>((set, get) => ({
     set({ showBg });
   },
   setPickerOpen: (pickerOpen) => set({ pickerOpen }),
-  setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+  setSidebarMode: (sidebarMode) => {
+    writeJSON(SIDEBAR_KEY, sidebarMode);
+    set({ sidebarMode });
+  },
+  toggleSidebar: () => get().setSidebarMode(get().sidebarMode === "open" ? "rail" : "open"),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   setViewer: (v) => set({ viewer: { ...get().viewer, ...v } }),
   setPrefs: (p) => {

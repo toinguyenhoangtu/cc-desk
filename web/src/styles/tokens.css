@@ -112,6 +112,8 @@
   --control-sm: 2rem; /* 32 */
   --control-md: 2.25rem; /* 36 */
   --control-lg: 2.5rem; /* 40 */
+  --content-max: 80rem; /* 1280 @16, 1440 @18: trần bề rộng nội dung Dashboard/Board; dưới trần thì co giãn theo cửa sổ */
+  --sidebar-rail-w: 3.5rem; /* 56: sidebar thu gọn chỉ còn icon */
   --chat-w: 56rem; /* 896: cột tin nhắn và ô soạn dùng chung một bề rộng (≈ 90 ký tự ở 16px, vẫn dễ đọc) */
   --font-family: "Inter", system-ui, sans-serif;
   --radius: 0.5rem; /* CRM: lệch paymenthub (0.75rem), góc 8px cho nút, ô nhập, thẻ; tailwind md/sm tính từ giá trị này */

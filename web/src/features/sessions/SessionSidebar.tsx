@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Bell, CheckCircle2, ChevronRight, ChevronsLeft, CircleAlert, Eye, LayoutDashboard, ListChecks, LoaderCircle, Plus, Search, Settings, ShieldAlert } from "lucide-react";
+import { forwardRef, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { Bell, CheckCircle2, ChevronRight, ChevronsLeft, ChevronsRight, CircleAlert, CircleHelp, Eye, LayoutDashboard, ListChecks, LoaderCircle, PanelLeftClose, Plus, Search, Settings, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
-import { NavGroup, NavItem } from "@/components/crm";
+import { Avatar, NavGroup, NavItem } from "@/components/crm";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -9,9 +9,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { getJSON } from "@/lib/api";
+import { CFG, getJSON } from "@/lib/api";
+import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { navigate, useHashRoute, type BoardStatus } from "@/lib/route";
-import { cn } from "@/lib/utils";
+import { basename, cn } from "@/lib/utils";
 import { readJSON, useApp, writeJSON } from "@/store/app";
 import type { SessionSummary } from "@/types/api";
 import { groupByProject, projectName, recentProjects, type ProjectGroup, type SessionStatus } from "./projects";
@@ -20,6 +21,7 @@ import { ProjectAvatar, SessionRow, StatusDot } from "./SessionRow";
 import { renameSession, trashSession } from "./sessionActions";
 import { AutoSessionsToggle, SidebarFooter } from "./SidebarFooter";
 import { countByStatus } from "./statusCounts";
+import { focusSessionSearch } from "./focusSearch";
 
 const GROUPS_KEY = "ccdesk.v2.projectGroups"; // cwd → true (mở) / false (thu) do anh bấm
 const PROJECTS_OPEN_KEY = "ccdesk.v2.projectsOpen"; // mục "Dự án" ở sidebar: mặc định thu gọn, nhớ lựa chọn của anh
@@ -27,6 +29,7 @@ const OPEN_BY_DEFAULT = 5; // 5 dự án dùng gần nhất mở sẵn, còn l�
 const ROWS_PER_GROUP = 5;
 const STATUS_RANK: SessionStatus[] = ["ask", "run", "error"];
 
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const label = "px-2 pb-1 pt-2 text-caption font-semibold uppercase tracking-wide text-ph-text-secondary";
 
 /** Bắt đầu phiên mới ở một thư mục, không qua hộp chọn thư mục. */
@@ -59,6 +62,67 @@ function RecentProjects({ cwds }: { cwds: string[] }) {
     </div>
   );
 }
+
+interface RailBtnProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  icon: ReactNode;
+  label: string;
+  selected?: boolean;
+  /** Số đếm nhỏ ở góc (0 / undefined thì ẩn) */
+  count?: number;
+  tone?: "default" | "red" | "amber";
+  /** Chấm trạng thái ở góc dưới (dự án đang chạy / chờ duyệt / lỗi) */
+  status?: SessionStatus;
+  tip?: string;
+  /** Không bọc Tooltip (khi nút là trigger của menu) */
+  bare?: boolean;
+}
+
+/** Nút icon của sidebar dạng rail: aria-label = nhãn của mục tương ứng ở dạng mở đủ; tooltip bên phải. */
+const RailBtn = forwardRef<HTMLButtonElement, RailBtnProps>(function RailBtn(
+  { icon, label, selected, count, tone = "default", status, tip, bare, className, ...props },
+  ref,
+) {
+  const btn = (
+    <button
+      type="button"
+      ref={ref}
+      aria-label={label}
+      aria-current={selected ? "page" : undefined}
+      title={bare ? (tip ?? label) : undefined}
+      className={cn(
+        "relative flex size-control-md shrink-0 items-center justify-center rounded-lg text-ph-text-secondary transition-colors hover:bg-ph-text-primary/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
+        selected && "bg-ph-text-primary/[0.07] text-foreground",
+        className,
+      )}
+      {...props}
+    >
+      {icon}
+      {count != null && count > 0 && (
+        <span
+          className={cn(
+            "absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-micro font-semibold tabular-nums",
+            tone === "red" ? "bg-ph-status-danger-solid text-white" : tone === "amber" ? "bg-ph-status-warning-solid text-white" : "bg-ph-surface-sunken text-ph-text-secondary ring-1 ring-ph-border-default",
+          )}
+          aria-hidden
+        >
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+      {status && (
+        <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-ph-surface-base p-px">
+          <StatusDot status={status} />
+        </span>
+      )}
+    </button>
+  );
+  if (bare) return btn;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{btn}</TooltipTrigger>
+      <TooltipContent side="right">{tip ?? label}</TooltipContent>
+    </Tooltip>
+  );
+});
 
 interface GroupProps {
   g: ProjectGroup;
@@ -144,9 +208,11 @@ export function SessionSidebar() {
   const current = useApp((s) => s.current);
   const showBg = useApp((s) => s.showBg);
   const searchHits = useApp((s) => s.searchHits);
-  const collapsed = useApp((s) => s.sidebarCollapsed);
+  const mode = useApp((s) => s.sidebarMode);
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const rail = desktop && mode === "rail";
   const drawer = useApp((s) => s.drawerOpen);
-  const { openSession, setSearchHits, setPickerOpen, setDrawerOpen, setViewer, setSidebarCollapsed } = useApp.getState();
+  const { openSession, setSearchHits, setPickerOpen, setDrawerOpen, setViewer, setSidebarMode } = useApp.getState();
   const statuses = useSessionStatuses();
   const route = useHashRoute();
   const viewerOpen = useApp((s) => s.viewer.open);
@@ -247,12 +313,27 @@ export function SessionSidebar() {
     />
   );
 
-  const collapse = () => (drawer ? setDrawerOpen(false) : setSidebarCollapsed(true));
+  const settingsMenu = (
+  <DropdownMenuContent side="right" align="end" className="w-64">
+                  <DropdownMenuLabel className="text-caption2 font-normal text-ph-text-secondary">
+                    Model mặc định: <span className="font-medium text-foreground">{model || "—"}</span>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <a href="/legacy" title="Mở giao diện cũ, chọn ⋯ → ⚙ Cài đặt AI">
+                      <Settings /> Cài đặt AI, tài khoản, thông báo…
+                    </a>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+  );
+  const railGroups = useMemo(() => groups.slice(0, 8), [groups]);
+  const collapse = () => (drawer ? setDrawerOpen(false) : setSidebarMode("rail"));
   return (
     <aside
       className={cn(
         "w-sidebar shrink-0 flex-col border-r bg-gradient-to-b from-ph-surface-sidebar-start to-ph-surface-sidebar-end",
-        collapsed ? "hidden" : "hidden lg:flex",
+        mode === "hidden" ? "hidden" : "hidden lg:flex",
+        mode === "rail" && "lg:w-rail",
         drawer && "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:flex max-lg:w-80 max-lg:shadow-xl",
       )}
       {...(drawer
@@ -262,7 +343,82 @@ export function SessionSidebar() {
             onKeyDown: (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false),
           }
         : {})}
+      data-sidebar-mode={rail ? "rail" : "open"}
     >
+      {rail ? (
+        <>
+          <div className="flex h-header shrink-0 items-center justify-center border-b">
+            <RailBtn
+              icon={<ChevronsRight />}
+              label="Mở rộng thanh bên"
+              tip={`Mở rộng thanh bên (${IS_MAC ? "⌘" : "Ctrl+"}B)`}
+              onClick={() => setSidebarMode("open")}
+            />
+          </div>
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="flex flex-col items-center gap-1 px-2 py-3" data-testid="sidebar-rail">
+              <RailBtn icon={<Plus />} label="Phiên mới" onClick={() => setPickerOpen(true)} />
+              <RailBtn icon={<Search />} label="Tìm phiên" tip={`Tìm phiên (${IS_MAC ? "⌘" : "Ctrl+"}K)`} onClick={focusSessionSearch} />
+              <div className="my-1 h-px w-6 bg-ph-border-default" aria-hidden />
+              <RailBtn icon={<LayoutDashboard />} label="Tổng quan" selected={overviewNav} onClick={() => go({ name: "dashboard" })} />
+              <RailBtn icon={<ListChecks />} label="Phiên" selected={sessionsNav} onClick={() => go({ name: "dashboard", view: "list" })} />
+              <RailBtn icon={<LoaderCircle />} label="Đang chạy" count={counts.run} selected={statusNav("run")} onClick={() => go({ name: "dashboard", status: "run" })} />
+              <RailBtn icon={<ShieldAlert />} label="Chờ duyệt" count={counts.ask} tone="amber" selected={statusNav("ask")} onClick={() => go({ name: "dashboard", status: "ask" })} />
+              <RailBtn icon={<CheckCircle2 />} label="Xong" count={counts.done} selected={statusNav("done")} onClick={() => go({ name: "dashboard", status: "done" })} />
+              <RailBtn icon={<CircleAlert />} label="Lỗi" count={counts.error} tone="red" selected={statusNav("error")} onClick={() => go({ name: "dashboard", status: "error" })} />
+              {railGroups.length > 0 && <div className="my-1 h-px w-6 bg-ph-border-default" aria-hidden />}
+              {railGroups.map((g) => {
+                const st = STATUS_RANK.find((x) => g.items.some((it) => statuses[it.id] === x));
+                const name = projectName(g.cwd);
+                return (
+                  <RailBtn
+                    key={g.cwd}
+                    icon={<ProjectAvatar cwd={g.cwd} />}
+                    label={`Mở phiên gần nhất của ${name}`}
+                    tip={`${name} · ${g.items.length} phiên`}
+                    status={st}
+                    data-project={g.cwd}
+                    onClick={() => g.items[0] && open(g.items[0].id)}
+                  />
+                );
+              })}
+            </div>
+          </ScrollArea>
+          <div className="flex flex-col items-center gap-1 px-2 py-3">
+            <RailBtn
+              icon={<Eye />}
+              label="Xem file"
+              selected={viewerOpen}
+              aria-pressed={viewerOpen}
+              onClick={() => setViewer({ open: !viewerOpen })}
+            />
+            <RailBtn
+              icon={<Bell />}
+              label="Thông báo"
+              count={counts.ask}
+              tone="red"
+              tip="Phiên đang chờ anh cho phép; bấm để mở phiên đầu tiên"
+              onClick={openFirstPending}
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <RailBtn bare icon={<Settings />} label="Cài đặt" />
+              </DropdownMenuTrigger>
+              {settingsMenu}
+            </DropdownMenu>
+            <RailBtn icon={<CircleHelp />} label="Hướng dẫn" onClick={() => useApp.getState().setGuideOpen(true)} />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="mt-1 flex" data-testid="user-block" tabIndex={0}>
+                  <Avatar name={basename(CFG.home) || "Bạn"} colorClass="bg-ph-text-primary" size="lg" />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="right">{basename(CFG.home) || "Bạn"} · Máy này</TooltipContent>
+            </Tooltip>
+          </div>
+        </>
+      ) : (
+      <>
       <div className="flex h-header shrink-0 items-center gap-2 border-b px-3">
         <a href="/" className="flex min-w-0 items-center gap-2 text-heading3 font-semibold text-foreground">
           <img src="/icon.svg" alt="" className="size-6" />
@@ -278,6 +434,16 @@ export function SessionSidebar() {
           onClick={collapse}
         >
           <ChevronsLeft />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-ml-1 hidden size-control-sm text-ph-text-secondary lg:inline-flex"
+          aria-label="Ẩn thanh bên"
+          title={`Ẩn thanh bên hẳn (${IS_MAC ? "⌘" : "Ctrl+"}B: thu gọn / mở)`}
+          onClick={() => setSidebarMode("hidden")}
+        >
+          <PanelLeftClose />
         </Button>
       </div>
       <div className="px-3 py-3">
@@ -403,23 +569,15 @@ export function SessionSidebar() {
                 <DropdownMenuTrigger asChild>
                   <NavItem icon={<Settings />} label="Cài đặt" title="Cài đặt" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="right" align="end" className="w-64">
-                  <DropdownMenuLabel className="text-caption2 font-normal text-ph-text-secondary">
-                    Model mặc định: <span className="font-medium text-foreground">{model || "—"}</span>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <a href="/legacy" title="Mở giao diện cũ, chọn ⋯ → ⚙ Cài đặt AI">
-                      <Settings /> Cài đặt AI, tài khoản, thông báo…
-                    </a>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
+                {settingsMenu}
               </DropdownMenu>
             </NavGroup>
           )}
         </div>
       </ScrollArea>
       <SidebarFooter />
+      </>
+      )}
     </aside>
   );
 }

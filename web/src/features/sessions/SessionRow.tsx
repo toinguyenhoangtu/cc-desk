@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, FolderOpen, Pencil, ShieldAlert, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { KIND_LABEL, cleanTitle, cn, relTime } from "@/lib/utils";
+import { KIND_LABEL, cleanTitle, cn, headerTitle, relTime } from "@/lib/utils";
 import type { SessionSummary } from "@/types/api";
 import { STATUS_LABEL, projectColor, projectInitial, projectName, type SessionStatus } from "./projects";
 
@@ -114,6 +114,7 @@ const iconBtn =
 export function SessionRow(p: SessionRowProps) {
   const { s, q, active, status, search, editing } = p;
   const title = cleanTitle(s.title) || s.id;
+  const shownTitle = headerTitle(s.title) || title; // đường dẫn tuyệt đối trong lời nhắc thô → tên file
   const busy = status === "run" || status === "ask";
   const [txt, txtCls] = status ? STATUS_TEXT[status] : [relTime(s.mtime * 1000), "text-ph-text-secondary"];
   return (
@@ -145,7 +146,7 @@ export function SessionRow(p: SessionRowProps) {
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={cn("truncate text-body2", active ? "font-semibold text-ph-text-brand" : "font-medium text-foreground")}>
-                {title}
+                {shownTitle}
               </span>
               {search && s.snippet && (
                 <span className="line-clamp-2 text-caption2 text-ph-text-secondary">

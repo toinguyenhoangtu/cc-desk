@@ -143,7 +143,7 @@ export function DashboardPage({ route }: { route: Extract<Route, { name: "dashbo
     [sessions],
   );
   return (
-    <div className="flex flex-col gap-section p-4 md:p-page">
+    <div className="mx-auto flex w-full max-w-content flex-col gap-section p-4 md:p-page">
       <PageHeader title="Tổng quan" description="Phiên, chi phí AI và bảng phiên theo trạng thái trên máy này. Chỉ hiện số liệu có thật." avatars={avatars} />
       {state.status === "old-server" && (
         <div role="status" className="flex items-start gap-2 rounded-lg border bg-ph-status-ask-subtle p-3 text-body2 text-foreground">

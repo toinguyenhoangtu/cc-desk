@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedTabs } from "@/components/crm";
 import { getJSON, postJSON } from "@/lib/api";
+import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { basename, cn, ext, relTime } from "@/lib/utils";
 import { useApp, type ViewerTab } from "@/store/app";
 import type { DirListing } from "@/types/api";
@@ -47,8 +48,8 @@ function shortPath(p: string, cwd: string) {
 const iconFor = (p: string) => ICONS[ext(p)] || File;
 type Stat = Record<string, { exists: boolean; mtime?: number }>;
 function Row({
-  icon: Icon, name, meta, title, active, onClick, dir,
-}: { icon: LucideIcon; name: string; meta?: string; title?: string; active?: boolean; onClick: () => void; dir?: boolean }) {
+  icon: Icon, name, meta, sub, title, active, onClick, dir,
+}: { icon: LucideIcon; name: string; meta?: string; sub?: string; title?: string; active?: boolean; onClick: () => void; dir?: boolean }) {
   return (
     <button
       type="button"
@@ -61,7 +62,14 @@ function Row({
       )}
     >
       <Icon className={cn("size-4 shrink-0", dir ? "text-ph-text-brand" : "text-ph-text-tertiary")} />
-      <span className="truncate">{name}</span>
+      {sub ? (
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{name}</span>
+          <span className="truncate text-caption2 text-ph-text-secondary">{sub}</span>
+        </span>
+      ) : (
+        <span className="truncate">{name}</span>
+      )}
       {meta && <span className="ml-auto shrink-0 truncate pl-2 text-caption2 text-ph-text-secondary">{meta}</span>}
     </button>
   );
@@ -79,6 +87,7 @@ export function ViewerPanel() {
   const [pathFocus, setPathFocus] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
   const [width, setWidth] = useState<number | null>(readW);
+  const desktop = useMediaQuery(DESKTOP_QUERY);
   const clampW = (w: number) => {
     const parent = asideRef.current?.parentElement?.clientWidth ?? 1200;
     return Math.round(Math.max(W_MIN, Math.min(w, parent - CHAT_MIN)));
@@ -200,6 +209,19 @@ export function ViewerPanel() {
     },
     [setViewer],
   );
+  // Màn hẹp: viewer là ngăn kéo có nền mờ; Esc đóng ngăn kéo (không bị coi là "từ chối quyền" của ChatPanel)
+  useEffect(() => {
+    if (!viewer.open || desktop) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector('[role="alertdialog"], [data-radix-popper-content-wrapper]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setViewer({ open: false });
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [viewer.open, desktop, setViewer]);
   if (!viewer.open) return null;
   const base = (listing?.path || viewer.dir).replace(/\/$/, "");
   const rel = (p: string) => (cwd && p.startsWith(cwd + "/") ? p.slice(cwd.length + 1) : p);
@@ -209,10 +231,20 @@ export function ViewerPanel() {
   };
   const shown = shortPath(pathInput, cwd);
   return (
+    <>
+      {!desktop && (
+        <div
+          className="fixed inset-x-0 bottom-0 top-header z-30 bg-black/30"
+          aria-hidden
+          data-testid="viewer-backdrop"
+          onClick={() => setViewer({ open: false })}
+        />
+      )}
     <aside
       ref={asideRef}
       style={width ? ({ "--viewer-w": `${width}px` } as CSSProperties) : undefined}
-      className="fixed inset-y-0 right-0 top-header z-40 flex w-[min(100%,560px)] shrink-0 flex-col border-l bg-ph-surface-base shadow-crm-lifted lg:relative lg:inset-auto lg:z-auto lg:w-[var(--viewer-w,38%)] lg:min-w-[20rem] lg:max-w-[calc(100%-26rem)] lg:shadow-none"
+      {...(desktop ? {} : { role: "dialog", "aria-label": "Trình xem file" })}
+      className="fixed inset-y-0 right-0 top-header z-40 flex w-[min(92vw,28rem)] shrink-0 flex-col border-l bg-ph-surface-base shadow-crm-lifted lg:relative lg:inset-auto lg:z-auto lg:w-[var(--viewer-w,clamp(22rem,44%,40rem))] lg:min-w-[20rem] lg:max-w-[calc(100%-26rem)] lg:shadow-none"
       data-testid="viewer"
     >
       <div
@@ -295,7 +327,7 @@ export function ViewerPanel() {
                     icon={iconFor(p)}
                     name={basename(p)}
                     title={p}
-                    meta={`${m ? relTime(m * 1000) + " · " : ""}${rel(p)}`}
+                    sub={`${m ? relTime(m * 1000) + " · " : ""}${rel(p)}`}
                     active={p === viewer.file}
                     onClick={() => openFile(p)}
                   />
@@ -331,5 +363,6 @@ export function ViewerPanel() {
       </div>
       {viewer.file && <FilePreview path={viewer.file} reloadKey={reloadKey} onGone={onGone} />}
     </aside>
+    </>
   );
 }

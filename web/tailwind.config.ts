@@ -51,6 +51,7 @@ export default {
       spacing: {
         header: "var(--header-h)",
         sidebar: "var(--sidebar-w)",
+        rail: "var(--sidebar-rail-w)",
         page: "var(--page-px)",
         section: "var(--section-gap)",
         card: "var(--card-p)",
@@ -58,7 +59,7 @@ export default {
         "control-md": "var(--control-md)",
         "control-lg": "var(--control-lg)",
       },
-      maxWidth: { chat: "var(--chat-w)" },
+      maxWidth: { chat: "var(--chat-w)", content: "var(--content-max)" },
       fontFamily: { sans: ["var(--font-family)"] },
       fontSize: {
         title1: ["2.25rem", { lineHeight: "3.25rem" }],

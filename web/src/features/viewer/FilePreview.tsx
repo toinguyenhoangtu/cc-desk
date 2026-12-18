@@ -141,11 +141,11 @@ export function FilePreview({ path, reloadKey, onGone }: { path: string; reloadK
     }
   return (
     <div className="flex min-h-0 flex-1 flex-col border-t" data-testid="file-preview" data-path={path}>
-      <div className="flex h-control-lg shrink-0 items-center gap-2 border-b px-3">
-        <span className="truncate text-label2 font-semibold" title={path}>
+      <div className="flex min-h-control-lg shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-1">
+        <span className="min-w-0 flex-1 basis-40 break-all text-label2 font-semibold" title={path}>
           {basename(path)}
         </span>
-        <span className="grow" />
+        <div className="ml-auto flex items-center gap-1">
         <Button
           variant={srcMode ? "secondary" : "ghost"}
           size="sm"
@@ -170,6 +170,7 @@ export function FilePreview({ path, reloadKey, onGone }: { path: string; reloadK
             <ExternalLink />
           </a>
         </Button>
+        </div>
       </div>
       <div ref={bodyRef} className="min-h-0 flex-1 overflow-auto" data-testid="file-body">
         {body}
