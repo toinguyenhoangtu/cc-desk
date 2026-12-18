@@ -36,6 +36,23 @@ function Swatches({ names, prefix, cols = "grid-cols-2 sm:grid-cols-4 lg:grid-co
     </div>
   );
 }
+const SPACING: [number, string, string][] = [
+  [4, "1", "khoảng cách tối thiểu: icon sát chữ trong chip"],
+  [8, "2", "gap trong một nhóm điều khiển, icon và nhãn"],
+  [12, "3", "padding ô/nút, gap giữa các nhóm nhỏ"],
+  [16, "4 · card", "padding thẻ (p-card), gap giữa các thẻ"],
+  [24, "6 · page · section", "lề trang (px-page) và gap giữa các mục (gap-section)"],
+  [32, "8", "đệm đầu/cuối vùng tin nhắn, khoảng trống lớn"],
+];
+const PRIMITIVES: [string, string, string][] = [
+  ["h-header", "48px", "hàng logo sidebar, thanh trên, đầu phiên, đầu trình xem: cùng chiều cao nên viền thẳng hàng"],
+  ["px-page / p-page", "24px", "lề ngang trang, đầu phiên, thanh trên, ô soạn"],
+  ["gap-section", "24px", "khoảng cách giữa các mục của trang và các tin nhắn"],
+  ["p-card", "16px", "padding thẻ, ô hướng dẫn, nội dung xem trước"],
+  ["h-control-sm / md / lg", "32 / 36 / 40px", "chip và nút nhỏ / nút, ô nhập / nút lớn"],
+  ["w-sidebar", "240px", "cột bên trái"],
+  ["max-w-chat", "896px", "cột tin nhắn và ô soạn dùng chung"],
+];
 const STATUSES: CrmStatus[] = ["run", "ask", "done", "error"];
 const DAYS = ["01/06", "02/06", "03/06", "04/06", "05/06", "06/06", "07/06", "08/06", "09/06", "10/06", "11/06", "12/06"];
 const COST = [4.2, 6.1, 3.8, 9.5, 7.2, 5.1, 2.4, 3.3, 8.8, 11.2, 6.7, 9.1];
@@ -45,7 +62,7 @@ export function DesignShowcase() {
   const [open, setOpen] = useState(true);
   return (
     <ScrollArea className="min-h-0 flex-1">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 p-4 md:p-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-section p-4 md:p-page">
         <PageHeader
           title="Design system CC Desk"
           description="Token và component theo mẫu CRM Dashboard, giữ màu nhấn xanh paymenthub. Mọi số liệu trên trang này là dữ liệu minh hoạ."
@@ -79,7 +96,7 @@ export function DesignShowcase() {
         </Section>
         <Section title="Cỡ chữ" note="Inter">
           <Card>
-            <CardContent className="flex flex-col gap-1.5 pt-5">
+            <CardContent className="flex flex-col gap-2 pt-card">
               {[
                 ["title3 · 24", "text-title3 font-semibold"],
                 ["heading2 · 20", "text-heading2 font-semibold"],
@@ -91,6 +108,45 @@ export function DesignShowcase() {
               ].map(([t, c]) => (
                 <div key={t} className={c}>{t}: Nhà thuốc Long Châu</div>
               ))}
+            </CardContent>
+          </Card>
+        </Section>
+        <Section title="Khoảng cách" note="thang 4/8/12/16/24/32, token ở tokens.css">
+          <Card>
+            <CardContent className="flex flex-col gap-4 pt-card">
+              <div className="flex flex-col gap-2" data-testid="spacing-scale">
+                {SPACING.map(([px, tw, use]) => (
+                  <div key={px} className="flex items-center gap-4">
+                    <code className="w-24 shrink-0 text-body3 text-ph-text-secondary">{px}px · {tw}</code>
+                    <span className="h-3 shrink-0 rounded-sm bg-ph-action-primary" style={{ width: px }} aria-hidden />
+                    <span className="min-w-0 text-body3 text-ph-text-secondary">{use}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full min-w-[32rem] text-left text-body3">
+                  <thead className="border-b bg-ph-surface-sunken text-ph-text-secondary">
+                    <tr><th className="px-3 py-2 font-medium">Tiện ích Tailwind</th><th className="px-3 py-2 font-medium">Giá trị</th><th className="px-3 py-2 font-medium">Dùng cho</th></tr>
+                  </thead>
+                  <tbody>
+                    {PRIMITIVES.map(([c, v, u]) => (
+                      <tr key={c} className="border-b last:border-0">
+                        <td className="px-3 py-2"><code>{c}</code></td>
+                        <td className="px-3 py-2 text-ph-text-secondary">{v}</td>
+                        <td className="px-3 py-2 text-ph-text-secondary">{u}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {[["control-sm · 32", "h-control-sm"], ["control-md · 36", "h-control-md"], ["control-lg · 40", "h-control-lg"]].map(([t, c]) => (
+                  <div key={t} className={`flex items-center rounded-lg border bg-ph-surface-base px-4 text-body3 text-ph-text-secondary ${c}`}>{t}</div>
+                ))}
+              </div>
+              <p className="text-body3 text-ph-text-secondary">
+                Ngoại lệ có chủ đích: 2px (0.5) và 6px (1.5) chỉ dùng bên trong chip, số đếm, dòng điều hướng dày. Bố cục (trang, thẻ, nhóm điều khiển) luôn theo thang.
+              </p>
             </CardContent>
           </Card>
         </Section>

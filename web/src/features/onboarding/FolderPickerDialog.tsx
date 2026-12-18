@@ -80,9 +80,9 @@ export function FolderPickerDialog() {
         {error && <p className="text-caption2 text-ph-status-danger-text">{error}</p>}
 
         {recent.length > 0 && (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <span className="text-caption font-semibold text-ph-text-tertiary">Thư mục gần đây</span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {recent.map((r) => (
                 <Button key={r} type="button" size="sm" variant="secondary" title={r} onClick={() => load(r)}>
                   {basename(r)}
@@ -108,7 +108,7 @@ export function FolderPickerDialog() {
                   key={d.name}
                   type="button"
                   onClick={() => load(`${listing!.path.replace(/\/$/, "")}/${d.name}`)}
-                  className="flex items-center gap-2 rounded-md px-3 py-1.5 text-left text-body2 hover:bg-ph-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-body2 hover:bg-ph-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Folder className="size-4 shrink-0 text-ph-text-brand" />
                   <span className="truncate">{d.name}</span>

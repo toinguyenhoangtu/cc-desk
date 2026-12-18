@@ -8,6 +8,20 @@
   * {
     @apply border-border;
   }
+  /* Màn lớn: chữ và mọi kích thước rem to lên một nấc để không bị "nhỏ xíu" (không dùng zoom trình duyệt) */
+  html {
+    font-size: 16px;
+  }
+  @media (min-width: 1536px) {
+    html {
+      font-size: 17px;
+    }
+  }
+  @media (min-width: 1800px) {
+    html {
+      font-size: 18px;
+    }
+  }
   html,
   body,
   #root {

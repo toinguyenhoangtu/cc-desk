@@ -50,7 +50,7 @@ function FolderChip({ cwd }: { cwd: string }) {
           variant="outline"
           size="sm"
           aria-label="Thư mục dự án"
-          className={cn("h-8 max-w-44 gap-1.5 font-normal", !picked && "border-ph-status-warning-border/60 text-ph-status-warning-text")}
+          className={cn("h-control-sm max-w-44 gap-2 font-normal", !picked && "border-ph-status-warning-border/60 text-ph-status-warning-text")}
           onClick={() => useApp.getState().setPickerOpen(true)}
         >
           <FolderOpen className={picked ? "text-ph-text-brand" : undefined} />
@@ -186,8 +186,8 @@ export function Composer() {
   const tok = run.outTok + run.msgTok;
   const picked = !!cwd && cwd !== CFG.home;
   return (
-    <div className="shrink-0 bg-ph-surface-base px-4 pb-4 pt-2">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
+    <div className="shrink-0 bg-ph-surface-base px-page pb-4 pt-2">
+      <div className="mx-auto flex w-full max-w-chat flex-col gap-2">
         <div className="relative rounded-lg border border-ph-border-strong bg-ph-surface-base shadow-crm-card transition-shadow focus-within:border-ph-border-focus focus-within:ring-2 focus-within:ring-ph-border-focus/15">
           {run.running && (
             <div className="flex items-center gap-2 border-b px-4 py-2 text-caption2 text-ph-text-secondary" data-testid="progress">
@@ -217,7 +217,7 @@ export function Composer() {
                       key={c.name + c.src}
                       data-on={j === ac.i}
                       onMouseDown={() => accept(j)}
-                      className={cn("flex cursor-pointer items-baseline gap-2 rounded-lg px-2 py-1.5", j === ac.i && "bg-accent")}
+                      className={cn("flex cursor-pointer items-baseline gap-2 rounded-lg px-2 py-2", j === ac.i && "bg-accent")}
                     >
                       <b className="shrink-0 text-body2 font-semibold text-foreground">/{c.name}</b>
                       <span className="truncate text-caption2 text-ph-text-secondary">{c.desc}</span>
@@ -231,7 +231,7 @@ export function Composer() {
                         key={p}
                         data-on={j === ac.i}
                         onMouseDown={() => accept(j)}
-                        className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5", j === ac.i && "bg-accent")}
+                        className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2", j === ac.i && "bg-accent")}
                       >
                         {dir ? <Folder className="size-4 shrink-0 text-ph-text-brand" /> : <File className="size-4 shrink-0 text-ph-text-tertiary" />}
                         <b className="shrink-0 text-body2 font-medium text-foreground">
@@ -250,7 +250,7 @@ export function Composer() {
             rows={2}
             placeholder={picked ? `Nhờ AI làm gì đó trong thư mục ${basename(cwd)}…` : "Chọn thư mục dự án rồi gõ yêu cầu…"}
             aria-label="Nhập yêu cầu"
-            className="max-h-[45vh] min-h-[72px] resize-none rounded-lg border-0 px-4 pt-3 text-body1 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="max-h-[45vh] min-h-[80px] resize-none rounded-lg border-0 px-4 py-3 text-body1 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             onChange={(e) => {
               setText(e.target.value);
               void acUpdate(e.target.value, e.target.selectionStart);
@@ -259,23 +259,23 @@ export function Composer() {
             onKeyDown={onKeyDown}
             onBlur={() => setTimeout(() => document.activeElement !== taRef.current && acClose(), 150)}
           />
-          <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
+          <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
             <FolderChip cwd={cwd} />
             <ModeSelect />
             <ModelPicker />
-            <span className="ml-auto flex items-center gap-1.5">
+            <span className="ml-auto flex items-center gap-2">
               {run.running && (
                 <Button variant="outline" size="icon" onClick={stop} title="Dừng (Esc)" aria-label="Dừng">
                   <Square className="fill-current" />
                 </Button>
               )}
-              <Button variant="dark" onClick={send} disabled={!text.trim()} title="⌘/Ctrl+Enter" className="h-9">
+              <Button variant="dark" onClick={send} disabled={!text.trim()} title="⌘/Ctrl+Enter">
                 <Send /> {run.running ? "Gửi thêm" : "Gửi"}
               </Button>
             </span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-caption2 text-ph-text-secondary">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 text-caption2 text-ph-text-secondary">
           <span className="hidden sm:inline">
             <Kbd>⌘/Ctrl</Kbd> + <Kbd>Enter</Kbd> gửi · <Kbd>@</Kbd> chèn file · <Kbd>/</Kbd> lệnh
           </span>

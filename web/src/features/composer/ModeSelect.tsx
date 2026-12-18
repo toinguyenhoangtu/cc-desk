@@ -15,7 +15,7 @@ export function ModeSelect({ disabled }: { disabled?: boolean }) {
   return (
     <Select value={mode} onValueChange={(v) => setPrefs({ mode: v as PermMode })} disabled={disabled}>
       <SelectTrigger
-        className="h-8 w-auto max-w-48 gap-1.5 rounded-full text-caption2"
+        className="h-control-sm w-auto max-w-48 gap-2 rounded-full text-caption2"
         aria-label="Chế độ quyền"
         title={`Chế độ quyền: ${cur.label}`}
       >

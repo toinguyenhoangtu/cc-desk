@@ -92,7 +92,7 @@ export function PermissionCard({ item }: { item: PermItem }) {
       onKeyDown={onKeyDown}
       className={cn(
         "ml-10 rounded-lg border bg-ph-surface-base",
-        pending ? "border-ph-status-warning-border p-4 shadow-crm-lifted ring-4 ring-ph-status-warning-border/15" : "px-4 py-2.5 opacity-90",
+        pending ? "border-ph-status-warning-border p-4 shadow-crm-lifted ring-4 ring-ph-status-warning-border/15" : "px-4 py-3 opacity-90",
       )}
     >
       <div className="flex items-start gap-3">
@@ -152,7 +152,7 @@ export function PermissionCard({ item }: { item: PermItem }) {
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Lý do từ chối / chỉ dẫn cho AI (tuỳ chọn, Enter để từ chối)…"
             aria-label="Lý do từ chối"
-            className="mt-2 h-9 w-full text-body2"
+            className="mt-2 w-full text-body2"
           />
           {rules.length > 0 && (
             <div className="mt-2 text-caption2 text-ph-text-secondary">

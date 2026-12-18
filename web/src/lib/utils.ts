@@ -37,5 +37,10 @@ export function relTime(ms: number): string {
 
 export const cleanTitle = (t: string) =>
   (t || "").replace(/`|\*\*|^[#>\s]+/g, "").replace(/\s+/g, " ").trim();
+/** Tiêu đề ngắn cho đầu phiên: dòng đầu, đường dẫn tuyệt đối (/a/b/c.md, ~/x) rút còn tên file. */
+export const headerTitle = (t: string) => {
+  const first = (t || "").split(/\r?\n/).find((l) => l.trim()) || "";
+  return cleanTitle(first.replace(/(?:~|\/)[^\s/]*(?:\/[^\s/]+)+\/?/g, (m) => basename(m.replace(/\/$/, "")) || m));
+};
 /** Nhãn loại phiên tự động (server gắn kind). */
 export const KIND_LABEL: Record<string, string> = { eval: "Đánh giá", worker: "Kiro", test: "Thử nghiệm" };

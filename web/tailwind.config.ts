@@ -47,6 +47,18 @@ export default {
         input: c("border-default"),
         ring: c("border-focus"),
       },
+      // Khoảng cách theo ngữ nghĩa (token ở tokens.css): h-header, w-sidebar, px-page, gap-section, p-card, h-control-md
+      spacing: {
+        header: "var(--header-h)",
+        sidebar: "var(--sidebar-w)",
+        page: "var(--page-px)",
+        section: "var(--section-gap)",
+        card: "var(--card-p)",
+        "control-sm": "var(--control-sm)",
+        "control-md": "var(--control-md)",
+        "control-lg": "var(--control-lg)",
+      },
+      maxWidth: { chat: "var(--chat-w)" },
       fontFamily: { sans: ["var(--font-family)"] },
       fontSize: {
         title1: ["2.25rem", { lineHeight: "3.25rem" }],

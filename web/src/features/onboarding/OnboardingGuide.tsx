@@ -20,7 +20,7 @@ function StepBadge({ n, done }: { n: number; done?: boolean }) {
 }
 function Step({ n, icon, title, children }: { n: number; icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border bg-ph-surface-base p-5">
+    <section className="flex flex-col gap-3 rounded-lg border bg-ph-surface-base p-card">
       <div className="flex items-center gap-3">
         <StepBadge n={n} />
         <h2 className="flex items-center gap-2 text-label1 font-semibold text-foreground">
@@ -34,7 +34,7 @@ function Step({ n, icon, title, children }: { n: number; icon: React.ReactNode; 
 }
 function Warn({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-ph-status-warning-border/40 bg-ph-status-warning-subtle px-4 py-3 text-body2 text-foreground">
+    <div className="flex items-start gap-2 rounded-lg border border-ph-status-warning-border/40 bg-ph-status-warning-subtle p-card text-body2 text-foreground">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-ph-status-warning-text" />
       <div>{children}</div>
     </div>
@@ -52,7 +52,7 @@ export function OnboardingGuide() {
   const { setPickerOpen, setGuideOpen } = useApp.getState();
   const picked = !!cwd && cwd !== CFG.home;
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center gap-5 px-6 py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-chat flex-col justify-center gap-6 px-page py-8">
       <div className="flex flex-col gap-2">
         <h1 className="text-title3 font-semibold text-foreground">Bắt đầu trong 3 bước</h1>
         <p className="text-body1 text-ph-text-secondary">
@@ -72,7 +72,7 @@ export function OnboardingGuide() {
       )}
       <section
         className={cn(
-          "flex flex-col gap-4 rounded-lg border p-5 sm:flex-row sm:items-center",
+          "flex flex-col gap-4 rounded-lg border p-card sm:flex-row sm:items-center",
           picked ? "bg-ph-surface-base" : "border-ph-border-focus/30 bg-ph-surface-subtle",
         )}
       >
@@ -101,7 +101,7 @@ export function OnboardingGuide() {
       </section>
       <div className="grid gap-4 md:grid-cols-2">
         <Step n={2} icon={<MessageSquareText className="size-4 text-ph-text-brand" />} title="Gõ yêu cầu">
-          <ul className="flex list-disc flex-col gap-1.5 pl-4">
+          <ul className="flex list-disc flex-col gap-2 pl-4">
             <li>Mô tả việc cần làm bằng tiếng Việt, như nhờ một đồng nghiệp.</li>
             <li>
               <Kbd>@</Kbd> chèn file trong dự án, <Kbd>/</Kbd> chạy lệnh hoặc skill.
@@ -112,8 +112,8 @@ export function OnboardingGuide() {
           </ul>
         </Step>
         <Step n={3} icon={<KeyRound className="size-4 text-ph-text-brand" />} title="Duyệt quyền">
-          <p className="mb-1.5">Khi AI cần sửa file hoặc chạy lệnh, một thẻ hỏi quyền hiện ra:</p>
-          <ul className="flex flex-col gap-1.5">
+          <p className="mb-2">Khi AI cần sửa file hoặc chạy lệnh, một thẻ hỏi quyền hiện ra:</p>
+          <ul className="flex flex-col gap-2">
             <li>
               <Kbd>1</Kbd> Cho phép
             </li>

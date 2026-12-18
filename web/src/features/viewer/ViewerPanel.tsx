@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ArrowUp, File, FileCode, FileJson, FileSpreadsheet, FileText, Film, Folder, Globe, Image, Music, RefreshCw, X,
   type LucideIcon,
@@ -6,7 +6,6 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { SegmentedTabs } from "@/components/crm";
 import { getJSON, postJSON } from "@/lib/api";
 import { basename, cn, ext, relTime } from "@/lib/utils";
@@ -24,6 +23,27 @@ const ICONS: Record<string, LucideIcon> = {
   wav: Music, mp3: Music, m4a: Music, ogg: Music,
   ts: FileCode, tsx: FileCode, js: FileCode, jsx: FileCode, py: FileCode, cs: FileCode, go: FileCode, java: FileCode, sh: FileCode,
 };
+const W_KEY = "ccdesk.viewerW";
+const W_MIN = 320; // px: dưới mức này danh sách + xem trước khó dùng
+const CHAT_MIN = 416; // px chừa lại cho cột chat khi kéo rộng viewer
+const W_STEP = 24;
+const readW = () => {
+  try {
+    const n = Number(localStorage.getItem(W_KEY));
+    return Number.isFinite(n) && n >= W_MIN ? n : null;
+  } catch {
+    return null;
+  }
+};
+/** Đường dẫn ngắn: tương đối với thư mục phiên; ngoài thư mục phiên thì 2 đoạn cuối. Đầy đủ nằm ở tooltip / khi bấm vào ô. */
+function shortPath(p: string, cwd: string) {
+  const norm = p.replace(/\/+$/, "");
+  const root = cwd.replace(/\/+$/, "");
+  if (root && norm === root) return `${basename(root) || "/"} (thư mục phiên)`;
+  if (root && norm.startsWith(root + "/")) return norm.slice(root.length + 1);
+  const parts = norm.split("/").filter(Boolean);
+  return parts.length > 2 ? `…/${parts.slice(-2).join("/")}` : norm;
+}
 const iconFor = (p: string) => ICONS[ext(p)] || File;
 type Stat = Record<string, { exists: boolean; mtime?: number }>;
 function Row({
@@ -56,6 +76,53 @@ export function ViewerPanel() {
   const [meta, setMeta] = useState<Stat>({});
   const [reloadKey, setReloadKey] = useState(0);
   const loadedDir = useRef("");
+  const [pathFocus, setPathFocus] = useState(false);
+  const asideRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState<number | null>(readW);
+  const clampW = (w: number) => {
+    const parent = asideRef.current?.parentElement?.clientWidth ?? 1200;
+    return Math.round(Math.max(W_MIN, Math.min(w, parent - CHAT_MIN)));
+  };
+  const saveW = (w: number | null) => {
+    try {
+      if (w == null) localStorage.removeItem(W_KEY);
+      else localStorage.setItem(W_KEY, String(w));
+    } catch {
+      /* localStorage bị chặn: chỉ mất việc nhớ độ rộng */
+    }
+  };
+  const onDragStart = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    let last: number | null = null;
+    const move = (ev: PointerEvent) => {
+      const right = asideRef.current?.getBoundingClientRect().right ?? ev.clientX;
+      last = clampW(right - ev.clientX);
+      setWidth(last);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      if (last != null) saveW(last);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  const resetW = () => {
+    setWidth(null);
+    saveW(null);
+  };
+  const onHandleKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const cur = asideRef.current?.getBoundingClientRect().width ?? W_MIN;
+    const w = clampW(cur + (e.key === "ArrowLeft" ? W_STEP : -W_STEP));
+    setWidth(w);
+    saveW(w);
+  };
   const openDir = useCallback(
     async (p: string, quiet = false) => {
       try {
@@ -140,12 +207,27 @@ export function ViewerPanel() {
     if (p === viewer.file) setReloadKey((k) => k + 1);
     else setViewer({ file: p });
   };
+  const shown = shortPath(pathInput, cwd);
   return (
     <aside
-      className="fixed inset-y-0 right-0 top-14 z-40 flex w-[min(100%,560px)] shrink-0 flex-col border-l bg-ph-surface-base shadow-crm-lifted lg:static lg:z-auto lg:m-3 lg:ml-0 lg:w-[36%] lg:min-w-[340px] lg:max-w-[640px] lg:overflow-hidden lg:rounded-lg lg:border lg:shadow-crm-card"
+      ref={asideRef}
+      style={width ? ({ "--viewer-w": `${width}px` } as CSSProperties) : undefined}
+      className="fixed inset-y-0 right-0 top-header z-40 flex w-[min(100%,560px)] shrink-0 flex-col border-l bg-ph-surface-base shadow-crm-lifted lg:relative lg:inset-auto lg:z-auto lg:w-[var(--viewer-w,38%)] lg:min-w-[20rem] lg:max-w-[calc(100%-26rem)] lg:shadow-none"
       data-testid="viewer"
     >
-      <div className="flex shrink-0 items-center gap-1 px-4 pb-1 pt-3">
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Kéo để đổi độ rộng trình xem (bấm đúp để đặt lại)"
+        title="Kéo để đổi độ rộng · bấm đúp để đặt lại"
+        tabIndex={0}
+        data-testid="viewer-resize"
+        onPointerDown={onDragStart}
+        onDoubleClick={resetW}
+        onKeyDown={onHandleKey}
+        className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:transition-colors hover:after:bg-ph-border-focus/50 focus-visible:outline-none focus-visible:after:bg-ph-border-focus active:after:bg-ph-border-focus lg:block"
+      />
+      <div className="flex h-header shrink-0 items-center gap-2 border-b px-card">
         <h2 className="grow text-label1 font-semibold">Trình xem file</h2>
         <Button
           type="button"
@@ -166,25 +248,31 @@ export function ViewerPanel() {
           <X />
         </Button>
       </div>
-      <form
-        className="flex shrink-0 items-center gap-1 px-4 pb-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (pathInput.trim()) void openDir(pathInput.trim());
-        }}
-      >
-        <Input
-          value={pathInput}
-          onChange={(e) => setPathInput(e.target.value)}
-          aria-label="Đường dẫn trình xem"
-          title={pathInput}
-          className="h-8 font-mono text-caption2"
-        />
-        <Button type="button" variant="outline" size="sm" disabled={!listing?.parent} onClick={() => listing && openDir(listing.parent)} title="Lên thư mục cha">
-          <ArrowUp /> Lên
-        </Button>
-      </form>
-      <div className="shrink-0 border-b px-4 pb-2">
+      <div className="flex shrink-0 flex-col gap-3 px-card pb-3 pt-3">
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pathInput.trim()) void openDir(pathInput.trim());
+          }}
+        >
+          <Input
+            value={pathFocus ? pathInput : shown}
+            onChange={(e) => setPathInput(e.target.value)}
+            onFocus={(e) => {
+              setPathFocus(true);
+              const t = e.currentTarget;
+              requestAnimationFrame(() => t.select());
+            }}
+            onBlur={() => setPathFocus(false)}
+            aria-label="Đường dẫn trình xem"
+            title={pathInput}
+            className="h-control-sm font-mono text-caption2"
+          />
+          <Button type="button" variant="outline" size="sm" disabled={!listing?.parent} onClick={() => listing && openDir(listing.parent)} title="Lên thư mục cha">
+            <ArrowUp /> Lên
+          </Button>
+        </form>
         <SegmentedTabs
           value={viewer.tab}
           onValueChange={(t) => setViewer({ tab: t as ViewerTab })}
@@ -194,8 +282,9 @@ export function ViewerPanel() {
           ]}
         />
       </div>
-      <ScrollArea className={cn("min-h-0", viewer.file ? "h-[35%] shrink-0 border-b" : "flex-1")}>
-        <div className="flex flex-col p-2" data-testid={`viewer-list-${viewer.tab}`}>
+      {/* Danh sách vừa nội dung (tối đa 40% chiều cao, cuộn nếu dài); xem trước chiếm phần còn lại */}
+      <div className={cn("min-h-0 overflow-y-auto border-t", viewer.file ? "max-h-[40%] shrink-0" : "flex-1")}>
+        <div className="flex flex-col px-1 py-2" data-testid={`viewer-list-${viewer.tab}`}>
           {viewer.tab === "touched" ? (
             viewer.touched.length ? (
               viewer.touched.map((p) => {
@@ -239,7 +328,7 @@ export function ViewerPanel() {
             <div className="px-3 py-2 text-body2 text-ph-text-secondary">Đang tải…</div>
           )}
         </div>
-      </ScrollArea>
+      </div>
       {viewer.file && <FilePreview path={viewer.file} reloadKey={reloadKey} onGone={onGone} />}
     </aside>
   );

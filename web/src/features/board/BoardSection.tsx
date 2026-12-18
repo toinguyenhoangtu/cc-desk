@@ -119,7 +119,7 @@ function BoardColumnView({ col, highlight, onOpen, onExpand }: { col: BoardColum
 }
 function ListView({ cols, onOpen }: { cols: BoardColumn[]; onOpen: (id: string) => void }) {
   const rows = cols.flatMap((c) => c.items);
-  if (rows.length === 0) return <p className="py-10 text-center text-body2 text-ph-text-secondary">Chưa có phiên nào. Bấm “Phiên mới” để bắt đầu.</p>;
+  if (rows.length === 0) return <p className="py-8 text-center text-body2 text-ph-text-secondary">Chưa có phiên nào. Bấm “Phiên mới” để bắt đầu.</p>;
   const showModel = rows.some((r) => r.model);
   return (
     <div className="overflow-x-auto rounded-lg border bg-ph-surface-base shadow-crm-card">
@@ -249,7 +249,7 @@ export function BoardSection({ route }: { route: Extract<Route, { name: "dashboa
       {view === "list" ? (
         <ListView cols={cols} onOpen={open} />
       ) : total === 0 && !filter.status && !project ? (
-        <p className="py-10 text-center text-body2 text-ph-text-secondary">Chưa có phiên nào. Bấm “Phiên mới” để bắt đầu.</p>
+        <p className="py-8 text-center text-body2 text-ph-text-secondary">Chưa có phiên nào. Bấm “Phiên mới” để bắt đầu.</p>
       ) : (
         <div className="flex gap-4 overflow-x-auto pb-2 max-md:snap-x">
           {cols.map((c) => (

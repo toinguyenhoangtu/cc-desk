@@ -49,7 +49,7 @@ export function ModelPicker({ disabled }: { disabled?: boolean }) {
           aria-expanded={open}
           aria-label="Chọn model"
           disabled={disabled}
-          className="h-8 max-w-56 justify-between gap-1.5 font-normal"
+          className="h-control-sm max-w-56 justify-between gap-2 font-normal"
           data-testid="model-picker"
           title={value ? `Model: ${value}` : `Model mặc định: ${agent?.default_model || "theo claude"}`}
         >

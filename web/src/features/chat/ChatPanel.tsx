@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Composer } from "@/features/composer/Composer";
 import { OnboardingGuide } from "@/features/onboarding/OnboardingGuide";
-import { basename, cleanTitle, cn } from "@/lib/utils";
+import { basename, cn, headerTitle } from "@/lib/utils";
 import { useApp } from "@/store/app";
 import { AiAvatar } from "./AiAvatar";
 import { MessageList } from "./MessageList";
@@ -30,7 +30,7 @@ function RunItem({ item, cwd }: { item: Item; cwd: string }) {
     case "user":
       return (
         <div className="flex flex-col items-end gap-1">
-          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-ph-action-secondary px-4 py-2.5 text-body1 text-foreground">
+          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-ph-action-secondary px-4 py-3 text-body1 text-foreground">
             {item.text}
           </div>
           {item.queue && <span className="text-caption text-ph-text-secondary">{item.queue}</span>}
@@ -54,7 +54,7 @@ function RunItem({ item, cwd }: { item: Item; cwd: string }) {
       return (
         <div
           className={cn(
-            "ml-3.5 flex items-center gap-2 border-l-2 border-ph-border-divider py-1 pl-6 text-body2 text-ph-text-secondary",
+            "ml-4 flex items-center gap-2 border-l-2 border-ph-border-divider py-1 pl-6 text-body2 text-ph-text-secondary",
             item.sub && "pl-12",
           )}
           title={item.summary}
@@ -102,7 +102,8 @@ export function ChatPanel() {
   const setViewer = useApp((s) => s.setViewer);
   // tên đặt lại ở sidebar có ngay trong danh sách phiên (không đổi current để không ngắt lượt đang theo dõi)
   const listTitle = useApp((s) => s.sessions.find((x) => x.id === s.current.sessionId)?.title);
-  const title = cleanTitle(listTitle || current.title);
+  const title = headerTitle(listTitle || current.title);
+  const fullTitle = (listTitle || current.title || "").trim();
   const run = useRun();
   const showGuide = guideOpen || (!current.sessionId && messages.length === 0 && run.items.length === 0);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -146,25 +147,27 @@ export function ChatPanel() {
   }, []);
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-ph-surface-base">
+    <main className="flex min-w-0 flex-1 flex-col bg-ph-surface-base" data-testid="chat-main">
       {(current.sessionId || current.cwd) && !showGuide && (
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-ph-surface-base px-4">
-          <span className="truncate text-label1 font-semibold text-foreground" title={title || undefined}>
+        <div className="h-header shrink-0 border-b bg-ph-surface-base px-page">
+        <div className="mx-auto flex h-full w-full max-w-chat items-center gap-3">
+          <span className="min-w-0 truncate text-label1 font-semibold text-foreground" title={fullTitle || undefined}>
             {title || "Phiên mới"}
           </span>
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 shrink-0 gap-1.5 px-2 font-normal text-ph-text-secondary"
+            className="shrink-0 gap-2 px-2 font-normal text-ph-text-secondary"
             title={`${current.cwd} · bấm để xem file`}
             onClick={() => setViewer({ open: true, dir: current.cwd, tab: "tree" })}
           >
-            <FolderOpen className="size-3.5" /> <span className="max-w-48 truncate">{basename(current.cwd)}</span>
+            <FolderOpen className="size-4" /> <span className="max-w-48 truncate">{basename(current.cwd)}</span>
           </Button>
           {run.running && (
             <StatusChip status={pendingPermissions(run).length ? "ask" : "run"} className="shrink-0" />
           )}
           {loading && <Loader2 className="size-4 animate-spin text-ph-text-tertiary" />}
+        </div>
         </div>
       )}
       <ScrollArea className="min-h-0 flex-1 bg-ph-surface-base" viewportRef={viewportRef}>

@@ -100,10 +100,10 @@ export function FilePreview({ path, reloadKey, onGone }: { path: string; reloadK
   else
     switch (kind) {
       case "md":
-        body = <Markdown text={text} className="p-5" />;
+        body = <Markdown text={text} className="p-card" />;
         break;
       case "mmd":
-        body = <Markdown text={"```mermaid\n" + text + "\n```"} className="p-5" />;
+        body = <Markdown text={"```mermaid\n" + text + "\n```"} className="p-card" />;
         break;
       case "html":
         body = <iframe key={reloadKey} title={basename(path)} sandbox="allow-scripts allow-popups" src={url} className="size-full min-h-[60vh] border-0 bg-white" />;
@@ -140,8 +140,8 @@ export function FilePreview({ path, reloadKey, onGone }: { path: string; reloadK
         body = <pre className="overflow-auto p-4 font-mono text-caption2">{text.slice(0, MAX_CODE)}</pre>;
     }
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-testid="file-preview" data-path={path}>
-      <div className="flex h-11 shrink-0 items-center gap-1 border-b px-3">
+    <div className="flex min-h-0 flex-1 flex-col border-t" data-testid="file-preview" data-path={path}>
+      <div className="flex h-control-lg shrink-0 items-center gap-2 border-b px-3">
         <span className="truncate text-label2 font-semibold" title={path}>
           {basename(path)}
         </span>

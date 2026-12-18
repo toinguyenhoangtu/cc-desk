@@ -42,7 +42,7 @@ export interface KpiCardProps {
 export function KpiCard({ title, icon, actions, value, delta, hint, children, className, compact }: KpiCardProps) {
   return (
     <section
-      className={cn("flex min-w-0 flex-col rounded-lg border bg-ph-surface-base shadow-crm-card", compact ? "gap-1.5 p-3" : "gap-3 p-4", className)}
+      className={cn("flex min-w-0 flex-col rounded-lg border bg-ph-surface-base shadow-crm-card", compact ? "gap-2 p-3" : "gap-3 p-card", className)}
       title={compact ? hint : undefined}
     >
       <header className="flex items-center gap-2">

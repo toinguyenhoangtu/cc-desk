@@ -26,7 +26,7 @@ export function AiStatusChip() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge variant={variant} className="h-6 shrink-0 cursor-default gap-1.5 whitespace-nowrap px-2.5 text-body3" tabIndex={0}>
+        <Badge variant={variant} className="h-6 shrink-0 cursor-default gap-2 whitespace-nowrap px-3 text-body3" tabIndex={0}>
           <span className="size-1.5 rounded-full bg-current" aria-hidden />
           {label}
         </Badge>
@@ -45,7 +45,7 @@ export function TopBar() {
     window.matchMedia(DESKTOP).matches ? setSidebarCollapsed(!collapsed) : setDrawerOpen(!drawer);
   const parts = crumbs(route);
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 px-3 md:gap-3 md:px-4">
+    <header className="flex h-header shrink-0 items-center gap-2 border-b px-3 md:gap-3 md:px-page">
       {/* Màn rộng chỉ hiện khi cột bên đã thu gọn; màn hẹp luôn hiện (mở ngăn kéo) */}
       <Button
         variant="ghost"
@@ -60,12 +60,12 @@ export function TopBar() {
       <Button variant="ghost" size="icon" aria-label="Quay lại" title="Quay lại" onClick={() => window.history.back()}>
         <ArrowLeft />
       </Button>
-      <nav aria-label="Vị trí" className="flex min-w-0 items-center gap-1.5 text-body2">
+      <nav aria-label="Vị trí" className="flex min-w-0 items-center gap-2 text-body2">
         <a href="#/" className="hidden shrink-0 text-ph-text-secondary hover:text-foreground sm:inline">
           CC Desk
         </a>
         {parts.map((p, i) => (
-          <span key={p} className="flex min-w-0 items-center gap-1.5">
+          <span key={p} className="flex min-w-0 items-center gap-2">
             <span className={cn("text-ph-text-tertiary", i === 0 && "hidden sm:inline")} aria-hidden>›</span>
             <Folder className="size-3.5 shrink-0 text-ph-text-tertiary" aria-hidden />
             <span
@@ -85,7 +85,7 @@ export function TopBar() {
         type="button"
         aria-label={`Tìm kiếm (${IS_MAC ? "⌘" : "Ctrl "}K)`}
         onClick={focusSessionSearch}
-        className="flex h-8 items-center gap-2 rounded-lg bg-ph-surface-sunken px-2.5 text-body3 text-ph-text-secondary transition-colors hover:bg-ph-text-primary/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:w-56"
+        className="flex h-control-sm items-center gap-2 rounded-lg bg-ph-surface-sunken px-3 text-body3 text-ph-text-secondary transition-colors hover:bg-ph-text-primary/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:w-56"
       >
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="hidden flex-1 text-left md:inline">Tìm kiếm…</span>

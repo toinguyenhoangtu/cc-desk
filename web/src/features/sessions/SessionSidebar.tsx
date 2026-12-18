@@ -251,7 +251,7 @@ export function SessionSidebar() {
   return (
     <aside
       className={cn(
-        "w-60 shrink-0 flex-col border-r bg-gradient-to-b from-ph-surface-sidebar-start to-ph-surface-sidebar-end",
+        "w-sidebar shrink-0 flex-col border-r bg-gradient-to-b from-ph-surface-sidebar-start to-ph-surface-sidebar-end",
         collapsed ? "hidden" : "hidden lg:flex",
         drawer && "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:flex max-lg:w-80 max-lg:shadow-xl",
       )}
@@ -263,7 +263,7 @@ export function SessionSidebar() {
           }
         : {})}
     >
-      <div className="flex h-14 shrink-0 items-center gap-2 px-3">
+      <div className="flex h-header shrink-0 items-center gap-2 border-b px-3">
         <a href="/" className="flex min-w-0 items-center gap-2 text-heading3 font-semibold text-foreground">
           <img src="/icon.svg" alt="" className="size-6" />
           <span className="truncate">CC Desk</span>
@@ -272,7 +272,7 @@ export function SessionSidebar() {
         <Button
           variant="ghost"
           size="icon"
-          className="size-7 text-ph-text-secondary"
+          className="size-control-sm text-ph-text-secondary"
           aria-label="Thu gọn thanh bên"
           title="Thu gọn thanh bên"
           onClick={collapse}
@@ -280,15 +280,15 @@ export function SessionSidebar() {
           <ChevronsLeft />
         </Button>
       </div>
-      <div className="px-3 pb-2">
+      <div className="px-3 py-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ph-text-tertiary" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ph-text-tertiary" />
           <Input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Tìm phiên…"
             title="Tìm theo tiêu đề, thư mục hoặc nội dung hội thoại"
-            className="h-8 border-transparent bg-ph-surface-sunken pl-8 text-body3 shadow-none"
+            className="h-control-md border-transparent bg-ph-surface-sunken pl-8 text-body3 shadow-none"
             aria-label="Tìm phiên"
           />
         </div>

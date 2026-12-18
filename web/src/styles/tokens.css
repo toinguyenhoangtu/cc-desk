@@ -97,6 +97,22 @@
   /* Đổ bóng thẻ CRM: viền 1px mảnh + bóng mềm; lifted dùng khi rê chuột (kèm -translate-y-px). Mới, không có trong paymenthub */
   --shadow-card: 0 0 0 1px rgba(2, 11, 39, 0.04), 0 1px 3px rgba(2, 11, 39, 0.05), 0 4px 12px -4px rgba(0, 39, 102, 0.06);
   --shadow-lifted: 0 0 0 1px rgba(2, 11, 39, 0.05), 0 10px 24px -8px rgba(0, 39, 102, 0.18);
+  /* ===== Khoảng cách và bố cục (CC Desk). Thang 4/8/12/16/24/32 = tiện ích Tailwind 1/2/3/4/6/8; không dùng 1.5, 2.5, 5, 7, 10 cho padding/gap ===== */
+  --space-1: 0.25rem; /* 4  */
+  --space-2: 0.5rem; /* 8  gap giữa icon và chữ, trong nhóm chặt */
+  --space-3: 0.75rem; /* 12 gap giữa các điều khiển, padding ô/chip */
+  --space-4: 1rem; /* 16 padding thẻ, gap giữa thẻ */
+  --space-6: 1.5rem; /* 24 padding trang, gap giữa các mục */
+  --space-8: 2rem; /* 32 khoảng đệm lớn (đầu/cuối vùng tin nhắn) */
+  --header-h: 3rem; /* 48: hàng logo sidebar = thanh trên = đầu phiên, để các đường viền thẳng hàng */
+  --sidebar-w: 15rem; /* 240 */
+  --page-px: var(--space-6); /* lề ngang của trang/vùng làm việc */
+  --section-gap: var(--space-6); /* khoảng cách giữa các mục trong trang */
+  --card-p: var(--space-4); /* padding thẻ */
+  --control-sm: 2rem; /* 32 */
+  --control-md: 2.25rem; /* 36 */
+  --control-lg: 2.5rem; /* 40 */
+  --chat-w: 56rem; /* 896: cột tin nhắn và ô soạn dùng chung một bề rộng (≈ 90 ký tự ở 16px, vẫn dễ đọc) */
   --font-family: "Inter", system-ui, sans-serif;
   --radius: 0.5rem; /* CRM: lệch paymenthub (0.75rem), góc 8px cho nút, ô nhập, thẻ; tailwind md/sm tính từ giá trị này */
 
