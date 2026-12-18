@@ -9,13 +9,15 @@ describe("parseHash", () => {
     expect(parseHash("#/design")).toEqual({ name: "design" });
     expect(parseHash("#/Dashboard/")).toEqual({ name: "dashboard" });
   });
-  it("board với status và view hợp lệ", () => {
-    expect(parseHash("#/board")).toEqual({ name: "board" });
-    expect(parseHash("#/board?status=ask&view=board")).toEqual({ name: "board", status: "ask", view: "board" });
-    expect(parseHash("#/board?view=list")).toEqual({ name: "board", view: "list" });
+  it("#/board là bí danh của dashboard, mặc định tab Board", () => {
+    expect(parseHash("#/board")).toEqual({ name: "dashboard", view: "board" });
+    expect(parseHash("#/board?status=ask&view=board")).toEqual({ name: "dashboard", status: "ask", view: "board" });
+    expect(parseHash("#/board?view=list")).toEqual({ name: "dashboard", view: "list" });
+    expect(parseHash("#/dashboard?status=run&view=list")).toEqual({ name: "dashboard", status: "run", view: "list" });
   });
   it("bỏ status/view không hợp lệ", () => {
-    expect(parseHash("#/board?status=xyz&view=grid")).toEqual({ name: "board" });
+    expect(parseHash("#/board?status=xyz&view=grid")).toEqual({ name: "dashboard", view: "board" });
+    expect(parseHash("#/dashboard?status=xyz")).toEqual({ name: "dashboard" });
   });
 });
 describe("routeHref / navigate", () => {
@@ -27,15 +29,14 @@ describe("routeHref / navigate", () => {
       { name: "chat" },
       { name: "dashboard" },
       { name: "design" },
-      { name: "board" },
-      { name: "board", status: "error", view: "list" },
+      { name: "dashboard", status: "error", view: "list" },
     ] as const) {
       expect(parseHash(routeHref(r))).toEqual(r);
     }
   });
   it("navigate đổi location.hash", () => {
-    navigate({ name: "board", status: "run" });
-    expect(window.location.hash).toBe("#/board?status=run");
+    navigate({ name: "dashboard", status: "run" });
+    expect(window.location.hash).toBe("#/dashboard?status=run");
     navigate({ name: "chat" });
     expect(window.location.hash).toBe("#/");
   });

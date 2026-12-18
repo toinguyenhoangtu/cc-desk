@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Bell, ChevronRight, ChevronsLeft, Eye, LayoutDashboard, ListChecks, Plus, Search, Settings } from "lucide-react";
+import { Bell, CheckCircle2, ChevronRight, ChevronsLeft, CircleAlert, Eye, LayoutDashboard, ListChecks, LoaderCircle, Plus, Search, Settings, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { NavGroup, NavItem } from "@/components/crm";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { AutoSessionsToggle, SidebarFooter } from "./SidebarFooter";
 import { countByStatus } from "./statusCounts";
 
 const GROUPS_KEY = "ccdesk.v2.projectGroups"; // cwd → true (mở) / false (thu) do anh bấm
+const PROJECTS_OPEN_KEY = "ccdesk.v2.projectsOpen"; // mục "Dự án" ở sidebar: mặc định thu gọn, nhớ lựa chọn của anh
 const OPEN_BY_DEFAULT = 5; // 5 dự án dùng gần nhất mở sẵn, còn lại thu gọn
 const ROWS_PER_GROUP = 5;
 const STATUS_RANK: SessionStatus[] = ["ask", "run", "error"];
@@ -150,7 +151,7 @@ export function SessionSidebar() {
   const route = useHashRoute();
   const viewerOpen = useApp((s) => s.viewer.open);
   const agent = useApp((s) => s.agentModels);
-  const [navOpen, setNavOpen] = useState({ overview: true, projects: true, tools: true, sessions: true });
+  const [navOpen, setNavOpen] = useState({ overview: true, projects: readJSON<boolean>(PROJECTS_OPEN_KEY, false), tools: true, sessions: true });
   const [filter, setFilter] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(() => readJSON(GROUPS_KEY, {}));
@@ -197,13 +198,21 @@ export function SessionSidebar() {
 
   const counts = useMemo(() => countByStatus(sessions, statuses, showBg), [sessions, statuses, showBg]);
   const model = agent?.default_model || (agent ? "theo claude" : "");
-  const toggleNav = (k: keyof typeof navOpen) => setNavOpen((o) => ({ ...o, [k]: !o[k] }));
+  const toggleNav = (k: keyof typeof navOpen) =>
+    setNavOpen((o) => {
+      const v = !o[k];
+      if (k === "projects") writeJSON(PROJECTS_OPEN_KEY, v);
+      return { ...o, [k]: v };
+    });
   const go = (r: Parameters<typeof navigate>[0]) => {
     navigate(r);
     setDrawerOpen(false);
   };
-  const boardNav = (status?: BoardStatus) =>
-    route.name === "board" && route.status === status && (status !== undefined || !route.status);
+  // Dashboard và Board là một trang: "Tổng quan" = trang không lọc trạng thái, "Phiên" = tab Danh sách, mục con = lọc theo cột
+  const onPage = route.name === "dashboard";
+  const statusNav = (status: BoardStatus) => onPage && route.status === status;
+  const overviewNav = onPage && !route.status && route.view !== "list";
+  const sessionsNav = onPage && !route.status && route.view === "list";
   const openFirstPending = () => {
     const sid = Object.keys(statuses).find((id) => statuses[id] === "ask");
     if (!sid) return toast.info("Không có yêu cầu quyền nào đang chờ");
@@ -242,7 +251,7 @@ export function SessionSidebar() {
   return (
     <aside
       className={cn(
-        "w-64 shrink-0 flex-col border-r bg-gradient-to-b from-ph-surface-sidebar-start to-ph-surface-sidebar-end",
+        "w-60 shrink-0 flex-col border-r bg-gradient-to-b from-ph-surface-sidebar-start to-ph-surface-sidebar-end",
         collapsed ? "hidden" : "hidden lg:flex",
         drawer && "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:flex max-lg:w-80 max-lg:shadow-xl",
       )}
@@ -279,7 +288,7 @@ export function SessionSidebar() {
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Tìm phiên…"
             title="Tìm theo tiêu đề, thư mục hoặc nội dung hội thoại"
-            className="h-8 pl-8 text-body3"
+            className="h-8 border-transparent bg-ph-surface-sunken pl-8 text-body3 shadow-none"
             aria-label="Tìm phiên"
           />
         </div>
@@ -290,40 +299,41 @@ export function SessionSidebar() {
             <NavGroup label="Tổng quan" open={navOpen.overview} onOpenChange={() => toggleNav("overview")}>
               <NavItem
                 icon={<LayoutDashboard />}
-                label="Dashboard"
-                selected={route.name === "dashboard"}
+                label="Tổng quan"
+                selected={overviewNav}
                 onClick={() => go({ name: "dashboard" })}
               />
               <NavItem
                 icon={<ListChecks />}
                 label="Phiên"
-                selected={boardNav(undefined)}
+                selected={sessionsNav}
                 expanded={navOpen.sessions}
                 onToggle={() => toggleNav("sessions")}
                 toggleLabel={navOpen.sessions ? "Thu gọn mục Phiên" : "Mở rộng mục Phiên"}
-                onClick={() => go({ name: "board" })}
+                onClick={() => go({ name: "dashboard", view: "list" })}
               />
               {navOpen.sessions &&
                 (
                   [
-                    ["run", "Đang chạy", counts.run],
-                    ["ask", "Chờ duyệt", counts.ask],
-                    ["done", "Xong", counts.done],
-                    ["error", "Lỗi", counts.error],
+                    ["run", "Đang chạy", counts.run, <LoaderCircle key="i" />],
+                    ["ask", "Chờ duyệt", counts.ask, <ShieldAlert key="i" />],
+                    ["done", "Xong", counts.done, <CheckCircle2 key="i" />],
+                    ["error", "Lỗi", counts.error, <CircleAlert key="i" />],
                   ] as const
-                ).map(([st, text, n]) => (
+                ).map(([st, text, n, icon]) => (
                   <NavItem
                     key={st}
                     nested
+                    icon={icon}
                     label={text}
                     count={n}
-                    selected={boardNav(st)}
-                    onClick={() => go({ name: "board", status: st })}
+                    selected={statusNav(st)}
+                    onClick={() => go({ name: "dashboard", status: st })}
                   />
                 ))}
             </NavGroup>
           )}
-          <NavGroup label="Dự án" open={f ? true : navOpen.projects} onOpenChange={() => toggleNav("projects")}>
+          <NavGroup label="Dự án" count={list.length} open={f ? true : navOpen.projects} onOpenChange={() => toggleNav("projects")} data-testid="projects-section">
             {!f && (
               <Button variant="outline" size="sm" className="mx-2 mb-1 w-auto" onClick={() => setPickerOpen(true)}>
                 <Plus /> Phiên mới

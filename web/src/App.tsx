@@ -3,7 +3,6 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ChatPanel } from "@/features/chat/ChatPanel";
-import { BoardPage } from "@/features/board/BoardPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { DesignShowcase } from "@/features/design/DesignShowcase";
 import { FolderPickerDialog } from "@/features/onboarding/FolderPickerDialog";
@@ -64,12 +63,7 @@ export default function App() {
             {route.name === "chat" && <ChatPanel />}
             {route.name === "dashboard" && (
               <main className="min-w-0 flex-1 overflow-auto">
-                <DashboardPage />
-              </main>
-            )}
-            {route.name === "board" && (
-              <main className="min-w-0 flex-1 overflow-auto">
-                <BoardPage route={route} />
+                <DashboardPage route={route} />
               </main>
             )}
             {route.name === "design" && (

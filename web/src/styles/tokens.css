@@ -24,7 +24,7 @@
   --ph-color-text-link: 16 128 249;
   --ph-color-text-link-hover: 5 90 184;
 
-  --ph-color-surface-page: 244 245 249; /* CRM: lệch paymenthub (237 240 243), nền xám-tím nhạt hơn như bản Dribbble */
+  --ph-color-surface-page: 255 255 255; /* CRM: lệch paymenthub (237 240 243), nền trắng thuần như bản Dribbble */
   --ph-color-surface-base: 255 255 255;
   --ph-color-surface-raised: 255 255 255;
   --ph-color-surface-input: 255 255 255;
@@ -73,9 +73,9 @@
   --ph-color-avatar-6: 64 70 78;
 
   /* ===== Lớp CRM (CC Desk, theo mẫu Dribbble CRM Dashboard). Giữ nguyên màu nhấn xanh paymenthub; mọi chỗ lệch ghi rõ ở đây ===== */
-  /* Nền sidebar chuyển sắc xanh rất nhạt: mới, không có trong paymenthub (dẫn xuất từ surface-page và status-info-subtle) */
-  --ph-color-surface-sidebar-start: 250 251 254;
-  --ph-color-surface-sidebar-end: 240 244 253;
+  /* Nền sidebar chuyển sắc xanh gần như trắng: mới, không có trong paymenthub (dẫn xuất từ surface-page và status-info-subtle) */
+  --ph-color-surface-sidebar-start: 253 253 255;
+  --ph-color-surface-sidebar-end: 247 249 253;
   /* Nút chính màu gần đen của CRM = text-primary (27 30 34) của paymenthub, nên vẫn truy được về token gốc */
   --ph-color-action-dark: 27 30 34;
   --ph-color-action-dark-hover: 64 70 78; /* = text-secondary */

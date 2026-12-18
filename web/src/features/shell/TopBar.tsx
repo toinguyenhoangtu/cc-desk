@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleHelp, Eye, History, PanelLeft, Plus, Search } from "lucide-react";
+import { ArrowLeft, CircleHelp, Eye, Folder, History, PanelLeft, Plus, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -66,7 +66,8 @@ export function TopBar() {
         </a>
         {parts.map((p, i) => (
           <span key={p} className="flex min-w-0 items-center gap-1.5">
-            <span className={cn("text-ph-text-tertiary", i === 0 && "hidden sm:inline")} aria-hidden>/</span>
+            <span className={cn("text-ph-text-tertiary", i === 0 && "hidden sm:inline")} aria-hidden>›</span>
+            <Folder className="size-3.5 shrink-0 text-ph-text-tertiary" aria-hidden />
             <span
               className={cn("truncate", i === parts.length - 1 ? "font-semibold text-foreground" : "text-ph-text-secondary")}
               aria-current={i === parts.length - 1 ? "page" : undefined}
@@ -84,7 +85,7 @@ export function TopBar() {
         type="button"
         aria-label={`Tìm kiếm (${IS_MAC ? "⌘" : "Ctrl "}K)`}
         onClick={focusSessionSearch}
-        className="flex h-8 items-center gap-2 rounded-lg border bg-ph-surface-base px-2.5 text-body3 text-ph-text-secondary shadow-crm-card transition-colors hover:border-ph-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:w-56"
+        className="flex h-8 items-center gap-2 rounded-lg bg-ph-surface-sunken px-2.5 text-body3 text-ph-text-secondary transition-colors hover:bg-ph-text-primary/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:w-56"
       >
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="hidden flex-1 text-left md:inline">Tìm kiếm…</span>

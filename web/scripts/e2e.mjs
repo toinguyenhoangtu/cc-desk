@@ -1,4 +1,4 @@
-/* global window, document -- dùng trong page.evaluate / waitForFunction (chạy trong trình duyệt) */
+/* global window, document, localStorage -- dùng trong page.evaluate / waitForFunction (chạy trong trình duyệt) */
 // E2E thật: giao diện React → app.py → claude → 9router.
 //   E2E_URL   (mặc định http://127.0.0.1:8777/)  server thử, chạy bằng: CCDESK_PORT=8777 CCDESK_NO_WARMUP=1 ccdesk --no-open
 //   E2E_DIR   thư mục trống cho phiên mới (tuỳ chọn; bỏ trống → tự tạo $TMPDIR/ccdesk-e2e.XXXX).
@@ -23,6 +23,8 @@ if (!path.basename(DIR).startsWith("ccdesk-e2e."))
 const PROMPT = `Tạo file ${DIR}/hello.md có nội dung "# Xin chào" rồi trả lời OK`;
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// mục "Dự án" ở sidebar mặc định thu gọn; mở sẵn để kiểm tra danh sách phiên trong sidebar
+await page.addInitScript(() => localStorage.setItem("ccdesk.v2.projectsOpen", "true"));
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 page.on("console", (m) => m.type() === "error" && log("console.error:", m.text().slice(0, 300)));

@@ -1,4 +1,4 @@
-/* global document -- dùng trong page.evaluate / waitForFunction (chạy trong trình duyệt) */
+/* global document, localStorage -- dùng trong page.evaluate / waitForFunction (chạy trong trình duyệt) */
 // Chụp màn hình giao diện React (trạng thái trống, phiên đang chạy có thẻ quyền, trình xem file, sidebar nhiều dự án) ở 1280 và 800 px.
 //   SHOTS_URL (mặc định http://127.0.0.1:8790/)  server thử: CCDESK_PORT=8790 CCDESK_NO_WARMUP=1 ccdesk --no-open
 //   SHOTS_OUT thư mục lưu ảnh (bắt buộc)
@@ -101,6 +101,7 @@ async function shootSidebar() {
   ];
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const p = await ctx.newPage();
+  await p.addInitScript(() => localStorage.setItem("ccdesk.v2.projectsOpen", "true")); // mục Dự án mặc định thu gọn
   p.on("pageerror", (e) => pageErrors.push(e.message));
   await p.route("**/api/sessions", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(sessions) }));
   await p.route("**/api/runs**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(runs) }));

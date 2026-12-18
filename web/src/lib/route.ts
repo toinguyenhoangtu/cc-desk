@@ -4,8 +4,7 @@ export type BoardStatus = "run" | "ask" | "done" | "error";
 export type BoardView = "list" | "board";
 export type Route =
   | { name: "chat" }
-  | { name: "dashboard" }
-  | { name: "board"; status?: BoardStatus; view?: BoardView }
+  | { name: "dashboard"; status?: BoardStatus; view?: BoardView }
   | { name: "design" };
 const STATUSES: readonly string[] = ["run", "ask", "done", "error"];
 const VIEWS: readonly string[] = ["list", "board"];
@@ -13,16 +12,16 @@ const VIEWS: readonly string[] = ["list", "board"];
 export function parseHash(hash: string): Route {
   const [rawPath, query = ""] = hash.replace(/^#/, "").split("?");
   const path = rawPath.replace(/^\/+|\/+$/g, "").toLowerCase();
-  if (path === "dashboard") return { name: "dashboard" };
   if (path === "design") return { name: "design" };
-  if (path === "board") {
+  // Dashboard và Board là một trang; "#/board" là bí danh, luôn mở tab Board để link cũ còn dùng được.
+  if (path === "dashboard" || path === "board") {
     const q = new URLSearchParams(query);
     const status = q.get("status") ?? "";
     const view = q.get("view") ?? "";
     return {
-      name: "board",
+      name: "dashboard",
       ...(STATUSES.includes(status) && { status: status as BoardStatus }),
-      ...(VIEWS.includes(view) && { view: view as BoardView }),
+      ...(VIEWS.includes(view) ? { view: view as BoardView } : path === "board" ? { view: "board" as const } : {}),
     };
   }
   return { name: "chat" };
@@ -31,12 +30,12 @@ export function routeHref(r: Route): string {
   switch (r.name) {
     case "chat":
       return "#/";
-    case "board": {
+    case "dashboard": {
       const q = new URLSearchParams();
       if (r.status) q.set("status", r.status);
       if (r.view) q.set("view", r.view);
       const s = q.toString();
-      return s ? `#/board?${s}` : "#/board";
+      return s ? `#/dashboard?${s}` : "#/dashboard";
     }
     default:
       return `#/${r.name}`;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bot, CircleHelp, Cpu, History, Wallet } from "lucide-react";
+import { ArrowUpRight, Bot, ChevronsUpDown, CircleHelp, Cpu, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CFG, getJSON } from "@/lib/api";
@@ -79,26 +79,24 @@ export function SidebarFooter() {
   const model = agent?.default_model || (agent ? "theo claude" : "");
   const user = basename(CFG.home) || "Bạn";
   return (
-    <div className="flex flex-col gap-1.5 border-t p-2">
-      <div className="flex gap-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="flex-1 justify-start text-ph-text-secondary"
-          onClick={() => {
-            setDrawerOpen(false);
-            setGuideOpen(true);
-          }}
-        >
-          <CircleHelp /> Hướng dẫn
-        </Button>
-        <Button variant="ghost" size="sm" asChild className="flex-1 justify-start text-ph-text-secondary">
-          <a href="/legacy" title="Mở giao diện cũ">
-            <History /> Giao diện cũ
-          </a>
-        </Button>
-      </div>
-      <div className="flex min-w-0 flex-col gap-0.5 px-2">
+    <div className="flex flex-col gap-1 p-2 pt-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="w-full justify-start text-ph-text-secondary"
+        onClick={() => {
+          setDrawerOpen(false);
+          setGuideOpen(true);
+        }}
+      >
+        <CircleHelp /> Hướng dẫn
+      </Button>
+      <Button variant="ghost" size="sm" asChild className="w-full justify-start text-ph-text-secondary">
+        <a href="/legacy" title="Mở giao diện cũ">
+          <ArrowUpRight /> Giao diện cũ
+        </a>
+      </Button>
+      <div className="flex min-w-0 flex-col gap-0.5 px-2 py-1">
         <KiroCost />
         {model && (
           <span
@@ -111,12 +109,13 @@ export function SidebarFooter() {
           </span>
         )}
       </div>
-      <div className="flex items-center gap-2 rounded-lg border bg-ph-surface-base p-2 shadow-crm-card" data-testid="user-block">
+      <div className="flex items-center gap-2 px-2 py-1.5" data-testid="user-block">
         <Avatar name={user} colorClass="bg-ph-text-primary" size="lg" />
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-body3 font-semibold text-foreground">{user}</span>
           <span className="text-micro text-ph-text-secondary">Máy này</span>
         </div>
+        <ChevronsUpDown className="size-3.5 shrink-0 text-ph-text-tertiary" aria-hidden />
       </div>
     </div>
   );

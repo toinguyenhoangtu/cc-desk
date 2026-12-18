@@ -6,10 +6,8 @@ export function crumbs(r: Route): string[] {
     case "chat":
       return ["Trò chuyện"];
     case "dashboard":
-      return ["Dashboard"];
+      return r.status ? ["Tổng quan", "Phiên", STATUS_TITLE[r.status]] : ["Tổng quan"];
     case "design":
       return ["Design system"];
-    case "board":
-      return r.status ? ["Phiên", STATUS_TITLE[r.status]] : ["Phiên"];
   }
 }

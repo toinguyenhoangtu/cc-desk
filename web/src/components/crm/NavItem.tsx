@@ -6,21 +6,25 @@ export interface NavGroupProps {
   label: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Số đếm nhỏ cạnh nhãn (hữu ích khi nhóm đang thu gọn) */
+  count?: number;
   children: ReactNode;
   className?: string;
+  "data-testid"?: string;
 }
 /** Nhóm nav: nhãn nhỏ + chevron bấm để thu/mở. */
-export function NavGroup({ label, open = true, onOpenChange, children, className }: NavGroupProps) {
+export function NavGroup({ label, open = true, onOpenChange, count, children, className, ...rest }: NavGroupProps) {
   return (
-    <section className={cn("flex flex-col gap-0.5", className)}>
+    <section className={cn("flex flex-col gap-0.5", className)} {...rest}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => onOpenChange?.(!open)}
-        className="flex items-center gap-1 rounded-md px-2 py-1 text-left text-micro font-semibold uppercase tracking-wider text-ph-text-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-1 rounded-md px-2 py-1 text-left text-caption2 font-medium text-ph-text-tertiary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {open ? <ChevronDown className="size-3.5" aria-hidden /> : <ChevronRight className="size-3.5" aria-hidden />}
         {label}
+        {count != null && !open && <span className="ml-1 tabular-nums">{count}</span>}
       </button>
       {open && <div className="flex flex-col gap-0.5">{children}</div>}
     </section>

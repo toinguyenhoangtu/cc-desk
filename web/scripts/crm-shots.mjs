@@ -1,3 +1,4 @@
+/* global location -- dùng trong page.evaluate (chạy trong trình duyệt) */
 // Chụp #/design, #/dashboard, #/board (board + list) ở 1280 và 800 px. Dashboard/Board dùng dữ liệu giả lập (route Playwright) trừ bộ "real".
 //   SHOTS_URL (mặc định http://127.0.0.1:8790/)   SHOTS_OUT thư mục lưu ảnh (bắt buộc)
 // In "CRM-SHOTS: PASS <thư mục>" hoặc "CRM-SHOTS: FAIL …".

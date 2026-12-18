@@ -36,11 +36,11 @@ const loadStats = (set: (s: StatsState) => void) => async (alive: () => boolean)
   }
 };
 
-export function useStats(): StatsState {
+export function useStats(): { state: StatsState; reload: () => void } {
   const [state, setState] = useState<StatsState>({ status: "loading" });
   const [load] = useState(() => loadStats(setState));
   usePolling(load);
-  return state;
+  return { state, reload: () => void load(() => true) };
 }
 
 /** Chi phí Kiro hôm nay từ /api/usage: undefined = đang tải, null = không đọc được. */
