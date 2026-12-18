@@ -46,6 +46,7 @@ cd .. && python3 app.py
 - Chưa build thì `/` tự dùng giao diện cũ, `python3 app.py` chạy như trước.
 - `/legacy` luôn là giao diện cũ (`index.html`), còn đủ các tính năng giao diện mới chưa có (podcast/TTS, ghi âm họp, worker, tài khoản…).
 - `npm run dev` build lại `web/dist` mỗi khi sửa code (tải lại trang để thấy).
+- Các trang: `#/` (chat), `#/dashboard` (Tổng quan), `#/board` (Bảng phiên, `?view=list` cho dạng danh sách), `#/design` (bộ design system). Dashboard đọc `GET /api/stats` mới của `app.py`: cần khởi động lại server sau khi cập nhật, nếu không trang chỉ hiện thông báo khởi động lại.
 - Kiểm tra: `npm run typecheck`, `npm run lint`, `npm test` (vitest), `npm run e2e` (chạy thật qua trình duyệt, xem dưới).
 
 ### Chạy với 9router
